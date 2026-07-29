@@ -1,4 +1,4 @@
-const CACHE_NAME = 'personal-center-v12';
+const CACHE_NAME = 'personal-center-gh-1';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

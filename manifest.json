@@ -2,7 +2,7 @@
   "name": "Rogers",
   "short_name": "R",
   "description": "Rogers 个人管理中心 - 健身、备忘录、理财、番茄钟、数据仪表盘、行业动态",
-  "start_url": "/",
+  "start_url": "/rogers-personal-center/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f0f1a",
