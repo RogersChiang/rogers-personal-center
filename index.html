@@ -1,0 +1,3066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="R">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="description" content="Rogers 个人中心">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<title>R</title>
+<style>
+:root {
+  --bg: #0f0f1a;
+  --card: #1a1a2e;
+  --text: #e5e7eb;
+  --text-secondary: #9ca3af;
+  --accent: #818cf8;
+  --accent-light: #312e5f;
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --border: #1f2937;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,.4);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-grad: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  --nav-shadow: 0 -1px 10px rgba(0,0,0,.3);
+  --overlay: rgba(0,0,0,.6);
+  --chart-income: #34d399;
+  --chart-expense: #f87171;
+  --chart-bar-grad: linear-gradient(to top, #818cf8, #a5b4fc);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  padding-bottom: calc(56px + var(--safe-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Pull to refresh */
+.ptr-indicator {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(-60px);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999;
+  transition: transform .2s ease;
+}
+.ptr-indicator.visible { transform: translateX(-50%) translateY(10px); }
+.ptr-indicator.refreshing { transform: translateX(-50%) translateY(10px); }
+.ptr-spinner {
+  width: 20px; height: 20px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Header */
+.header {
+  background: var(--header-grad);
+  padding: 14px 20px;
+  padding-top: max(14px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+.header-greeting { font-size: 13px; opacity: .8; }
+.header-name { font-size: 15px; font-weight: 600; }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.header-date { font-size: 12px; opacity: .7; }
+.header-salary {
+  font-size: 11px;
+  opacity: .65;
+  margin-top: 2px;
+  color: #fbbf24;
+}
+.header-icon {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  border: none;
+  color: #fff;
+  transition: background .2s, transform .2s;
+}
+.header-icon:active { transform: scale(.9); background: rgba(255,255,255,.25); }
+
+/* Tab Navigation (top tabs) */
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  background: var(--card);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow);
+  transition: all .2s;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.tab.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(129,140,248,.3);
+}
+.tab-emoji { margin-right: 4px; }
+
+/* Content Area */
+.content { padding: 8px 16px 0; }
+.panel { display: none; }
+.panel.active { display: block; animation: fadeIn .3s; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.card-badge {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Stats Row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.stat-value { font-size: 26px; font-weight: 800; }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.stat-accent { color: var(--accent); }
+.stat-success { color: var(--success); }
+.stat-warning { color: var(--warning); }
+.stat-danger { color: var(--danger); }
+
+/* Input & Form */
+.input-group {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  outline: none;
+  transition: border .2s;
+  font-family: inherit;
+  background: var(--card);
+  color: var(--text);
+}
+.input:focus { border-color: var(--accent); }
+.btn {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:active { background: #6366f1; transform: scale(.97); }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+
+/* Tag select */
+.tag-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tag-option {
+  padding: 6px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  font-family: inherit;
+  color: var(--text);
+  transition: all .2s;
+}
+.tag-option.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Generic list */
+.item-list { list-style: none; }
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.list-item:last-child { border-bottom: none; }
+.item-del {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.item-del:active { color: var(--danger); }
+
+/* Finance */
+.finance-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.finance-type {
+  display: flex;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+}
+.finance-type-btn {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: all .2s;
+}
+.finance-type-btn.active { color: #fff; }
+#typeIncome.active { background: var(--success); }
+#typeExpense.active { background: var(--danger); }
+.finance-summary {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.finance-item { text-align: center; }
+.finance-item-label { font-size: 11px; color: var(--text-secondary); }
+.finance-item-value { font-size: 20px; font-weight: 700; }
+.finance-item-value.income { color: var(--success); }
+.finance-item-value.expense { color: var(--danger); }
+
+/* News */
+.news-list { list-style: none; }
+.news-item {
+  padding: 12px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.news-item-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+.news-item-meta { font-size: 11px; color: var(--text-secondary); display: flex; gap: 10px; }
+.news-item-source { color: var(--accent); }
+.news-empty { text-align: center; padding: 14px 20px; color: var(--text-secondary); }
+.news-empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0; right: 0;
+  background: var(--card);
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0 calc(8px + var(--safe-bottom));
+  box-shadow: 0 -2px 12px rgba(0,0,0,.4);
+  z-index: 999;
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.bottom-nav::-webkit-scrollbar { display: none; }
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  transition: color .2s;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  min-width: 48px;
+}
+.nav-item.active { color: var(--accent); }
+.nav-icon { font-size: 20px; }
+.nav-label { font-size: 10px; font-weight: 500; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn .2s;
+}
+.modal-sheet {
+  background: var(--card);
+  width: 100%;
+  max-width: 500px;
+  border-radius: 20px 20px 0 0;
+  padding: 20px;
+  padding-bottom: calc(20px + var(--safe-bottom));
+  animation: slideUp .3s;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+.modal-input {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  margin-bottom: 10px;
+  font-family: inherit;
+  outline: none;
+  background: var(--bg);
+  color: var(--text);
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-textarea { resize: vertical; min-height: 80px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions .btn { flex: 1; }
+
+/* Chart */
+.chart-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 120px;
+  padding: 0 4px;
+}
+.chart-bar-item {
+  flex: 1;
+  border-radius: 6px 6px 0 0;
+  background: var(--chart-bar-grad);
+  min-height: 4px;
+  transition: height .5s;
+  position: relative;
+}
+.chart-bar-label {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.chart-bar-value {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Weight chart */
+.weight-chart-container { position: relative; height: 140px; }
+.weight-chart-svg { width: 100%; height: 100%; }
+
+.empty-state {
+  text-align: center;
+  padding: 18px 20px;
+  color: var(--text-secondary);
+}
+.empty-state-icon { font-size: 36px; margin-bottom: 8px; }
+
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width .5s;
+}
+
+/* ===== Pomodoro ===== */
+.pomodoro-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+}
+.pomodoro-ring-wrap {
+  position: relative;
+  width: 220px; height: 220px;
+  margin-bottom: 24px;
+}
+.pomodoro-ring-svg {
+  width: 100%; height: 100%;
+  transform: rotate(-90deg);
+}
+.pomodoro-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 10;
+}
+.pomodoro-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .5s linear, stroke .3s;
+}
+.pomodoro-ring-progress.break { stroke: var(--success); }
+.pomodoro-time-display {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  text-align: center;
+}
+.pomodoro-time-text {
+  font-size: 42px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+.pomodoro-phase-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.pomodoro-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.pomodoro-btn {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  font-family: inherit;
+}
+.pomodoro-btn-start { background: var(--accent); color: #fff; }
+.pomodoro-btn-start:active { transform: scale(.92); }
+.pomodoro-btn-reset { background: var(--border); color: var(--text); }
+.pomodoro-btn-reset:active { transform: scale(.92); }
+.pomodoro-stats {
+  display: flex;
+  gap: 20px;
+}
+.pomodoro-stat { text-align: center; }
+.pomodoro-stat-value { font-size: 28px; font-weight: 800; color: var(--accent); }
+.pomodoro-stat-label { font-size: 12px; color: var(--text-secondary); }
+
+/* ===== Dashboard / Data Visualization ===== */
+.dashboard-chart-card { margin-bottom: 14px; }
+.dash-pie-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dash-pie-svg {
+  width: 130px; height: 130px;
+  flex-shrink: 0;
+}
+.dash-pie-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dash-pie-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.dash-pie-legend-dot {
+  width: 12px; height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.dash-pie-legend-label { flex: 1; color: var(--text-secondary); }
+.dash-pie-legend-value { font-weight: 600; }
+.dash-bar-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 160px;
+  padding: 20px 4px 28px;
+}
+.dash-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.dash-bar-fill {
+  width: 100%;
+  max-width: 36px;
+  border-radius: 6px 6px 0 0;
+  background: var(--chart-bar-grad);
+  min-height: 3px;
+  transition: height .6s ease;
+  position: relative;
+}
+.dash-bar-fill.done { background: linear-gradient(to top, var(--success), #6ee7b7); }
+.dash-bar-num { font-size: 10px; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+.dash-bar-label { font-size: 10px; color: var(--text-secondary); white-space: nowrap; }
+.dash-metric-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.dash-metric {
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.dash-metric-value { font-size: 20px; font-weight: 800; }
+.dash-metric-label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  background: rgba(0,0,0,.8);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 14px;
+  z-index: 999;
+  pointer-events: none;
+  transition: opacity .3s;
+  opacity: 0;
+}
+
+/* ===== Fitness dual-person ===== */
+.fitness-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.fitness-tab {
+  flex: 1;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-secondary);
+  transition: all .2s;
+}
+.fitness-tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.fitness-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.fitness-form-row > div { min-width: 0; }
+.fitness-form-row .input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* Date input on iOS Safari — kill intrinsic min-width */
+input[type="date"].input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font-size: 14px;
+}
+.fitness-form-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  display: block;
+}
+.fitness-record {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.fitness-record:last-child { border-bottom: none; }
+.fitness-record-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.fitness-record-date { font-size: 13px; font-weight: 600; }
+.fitness-record-weight { font-size: 13px; color: var(--accent); font-weight: 600; }
+.fitness-record-detail { font-size: 12px; color: var(--text-secondary); }
+.fitness-record-del {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.fitness-record-del:active { color: var(--danger); }
+.dual-dashboard {
+  margin-top: 20px;
+}
+.dual-compare-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.dual-compare-card {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+}
+.dual-compare-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+.dual-compare-value { font-size: 22px; font-weight: 800; }
+.dual-compare-value.me { color: #60a5fa; }
+.dual-compare-value.girlfriend { color: #f9a8d4; }
+
+/* ===== Memo quadrant ===== */
+.memo-view-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.memo-view-tab {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-secondary);
+  transition: all .2s;
+}
+.memo-view-tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.quadrant-section {
+  margin-bottom: 16px;
+}
+.quadrant-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  display: inline-block;
+}
+.quadrant-section-title.q-urgent-important { background: rgba(248,113,113,.15); color: var(--danger); }
+.quadrant-section-title.q-not-urgent-important { background: rgba(251,191,36,.15); color: var(--warning); }
+.quadrant-section-title.q-urgent-not-important { background: rgba(52,211,153,.15); color: var(--success); }
+.quadrant-section-title.q-not-urgent-not-important { background: rgba(156,163,175,.15); color: var(--text-secondary); }
+.memo-card-item {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  box-shadow: var(--shadow);
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: transform .2s;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.memo-card-item:active { transform: scale(.97); }
+.memo-checkbox {
+  width: 22px; height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  font-size: 12px; color: transparent;
+  margin-top: 2px;
+}
+.memo-checkbox.done { background: var(--success); border-color: var(--success); color: #fff; }
+.memo-card-item-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.memo-card-item-text { font-size: 12px; color: var(--text-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.memo-card-item-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.memo-card-item-ddl { font-size: 11px; font-weight: 600; }
+.memo-card-item-ddl.urgent { color: var(--danger); }
+.memo-card-item-ddl.warning { color: var(--warning); }
+.memo-card-item-ddl.normal { color: var(--text-secondary); }
+.memo-card-item-ddl.overdue { color: var(--danger); }
+
+/* Quadrant matrix (board view + picker) */
+.quadrant-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.quadrant-cell {
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  cursor: pointer;
+  transition: all .2s;
+  min-height: 80px;
+  border: 2px solid transparent;
+}
+.quadrant-cell.selected { border-color: var(--accent); }
+.quadrant-cell.q-urgent-important { background: rgba(248,113,113,.1); }
+.quadrant-cell.q-not-urgent-important { background: rgba(251,191,36,.1); }
+.quadrant-cell.q-urgent-not-important { background: rgba(52,211,153,.1); }
+.quadrant-cell.q-not-urgent-not-important { background: rgba(156,163,175,.1); }
+.quadrant-cell-title { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.quadrant-cell-count { font-size: 20px; font-weight: 800; }
+.quadrant-cell-sub { font-size: 10px; color: var(--text-secondary); }
+
+/* Nav customizer */
+.nav-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.nav-custom-row:last-child { border-bottom: none; }
+.nav-custom-icon { font-size: 22px; }
+.nav-custom-label { flex: 1; font-size: 14px; font-weight: 500; }
+.nav-custom-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-family: inherit;
+}
+.nav-custom-btn:active { background: var(--accent); color: #fff; }
+.nav-custom-btn:disabled { opacity: .3; cursor: default; }
+
+/* Section title */
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 16px 0 10px;
+  color: var(--text);
+}
+</style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splashScreen" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0a14;overflow:hidden;">
+  <div style="position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,0.15) 0%,transparent 70%);animation:splashPulse 2s ease-in-out infinite;"></div>
+  <div style="position:absolute;width:200px;height:200px;border-radius:50%;border:1px solid rgba(129,140,248,0.2);animation:splashRing 2s linear infinite;"></div>
+  <div style="position:absolute;width:160px;height:160px;border-radius:50%;border:1px solid rgba(129,140,248,0.1);animation:splashRing 2.5s linear infinite reverse;"></div>
+  <div style="position:relative;z-index:1;text-align:center;">
+    <div style="font-size:52px;margin-bottom:16px;animation:splashLogo 1s ease-out;">
+      <span style="display:inline-block;background:linear-gradient(135deg,#818cf8,#a5b4fc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;letter-spacing:2px;">R</span>
+    </div>
+    <div style="font-size:20px;font-weight:700;color:#e5e7eb;letter-spacing:3px;margin-bottom:6px;animation:splashFade 0.8s 0.3s both;">ROGERS</div>
+    <div style="font-size:11px;color:#6b7280;letter-spacing:4px;text-transform:uppercase;animation:splashFade 0.8s 0.5s both;">Personal Center</div>
+    <div style="margin-top:28px;width:160px;height:3px;background:rgba(129,140,248,0.15);border-radius:2px;overflow:hidden;margin-left:auto;margin-right:auto;">
+      <div style="width:100%;height:100%;background:linear-gradient(90deg,transparent,#818cf8,transparent);animation:splashLine 1.5s ease-in-out infinite;"></div>
+    </div>
+  </div>
+</div>
+<style>
+@keyframes splashPulse { 0%,100%{transform:scale(1);opacity:0.5} 50%{transform:scale(1.2);opacity:0.8} }
+@keyframes splashRing { 0%{transform:scale(0.8);opacity:0} 50%{opacity:1} 100%{transform:scale(1.5);opacity:0} }
+@keyframes splashLogo { from{opacity:0;transform:scale(0.5)} to{opacity:1;transform:scale(1)} }
+@keyframes splashFade { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes splashLine { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+</style>
+
+<!-- Pull to refresh indicator -->
+<div class="ptr-indicator" id="ptrIndicator">
+  <div class="ptr-spinner" id="ptrSpinner"></div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-avatar" id="userAvatar">R</div>
+    <div>
+      <div class="header-greeting" id="greeting">早上好</div>
+      <div class="header-name">Rogers</div>
+    </div>
+    <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;min-width:0;">
+      <span class="header-date" id="headerDate"></span>
+      <span class="header-salary" id="headerSalary"></span>
+    </div>
+  </div>
+</header>
+
+<!-- Content -->
+<div class="content">
+  <!-- Dashboard -->
+  <div class="panel active" id="panel-dashboard">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+      <button class="btn btn-outline btn-sm" onclick="openNavCustomizer()">🔧 自定义导航</button>
+      <button class="btn btn-outline btn-sm" onclick="resetAllData()" style="margin-left:8px;">🗑️ 重置数据</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value stat-accent" id="dashMemoCount">0</div>
+        <div class="stat-label">备忘录总数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value stat-danger" id="dashMemoUrgent">0</div>
+        <div class="stat-label">重要紧急</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value stat-success" id="dashFitToday">0</div>
+        <div class="stat-label">今日健身</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value stat-warning" id="dashPomoToday">0</div>
+        <div class="stat-label">今日番茄</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 备忘录四象限概览</span>
+        <span class="card-badge" id="dashMemoBadge">0项</span>
+      </div>
+      <div class="quadrant-matrix" id="dashQuadrantMatrix"></div>
+    </div>
+
+    <div class="card" id="dashDdlAlert" style="border-left:4px solid var(--danger);">
+      <div class="card-header">
+        <span class="card-title">⚠️ 临期提醒</span>
+        <span class="card-badge" id="dashDdlBadge" style="background:rgba(248,113,113,.2);color:#f87171;">0项</span>
+      </div>
+      <div id="dashDdlList"></div>
+      <div class="empty-state" id="dashDdlEmpty">
+        <div class="empty-state-icon">🎉</div>
+        <p>暂无临期事项</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⚖️ 本周健身</span>
+      </div>
+      <div class="dual-compare-row" id="dashFitnessCompare"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💰 本月收支</span>
+      </div>
+      <div class="finance-summary">
+        <div class="finance-item">
+          <div class="finance-item-label">收入</div>
+          <div class="finance-item-value income" id="dashMonthIncome">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">支出</div>
+          <div class="finance-item-value expense" id="dashMonthExpense">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">结余</div>
+          <div class="finance-item-value" id="dashMonthBalance">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📅 今日收支</span>
+      </div>
+      <div class="finance-summary">
+        <div class="finance-item">
+          <div class="finance-item-label">收入</div>
+          <div class="finance-item-value income" id="dashTodayIncome">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">支出</div>
+          <div class="finance-item-value expense" id="dashTodayExpense">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">结余</div>
+          <div class="finance-item-value" id="dashTodayBalance">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💬 今日备注</span>
+      </div>
+      <textarea class="input" id="dailyNote" placeholder="写下今天的想法..." style="width:100%;min-height:60px;resize:vertical;"></textarea>
+      <button class="btn btn-primary" onclick="saveDailyNote()" style="margin-top:8px;width:100%;">保存备注</button>
+    </div>
+  </div>
+
+  <!-- Fitness -->
+  <div class="panel" id="panel-fitness">
+    <div class="card">
+      <div class="fitness-tabs">
+        <button class="fitness-tab active" id="fitTabMe" onclick="switchFitnessTab('me')">👤 我</button>
+        <button class="fitness-tab" id="fitTabGf" onclick="switchFitnessTab('girlfriend')">👩 女朋友</button>
+      </div>
+
+      <div class="card-header"><span class="card-title">📝 录入记录</span></div>
+      <div class="fitness-form-row">
+        <div>
+          <span class="fitness-form-label">日期</span>
+          <input type="date" class="input" id="fitDate">
+        </div>
+        <div>
+          <span class="fitness-form-label">体重 (kg)</span>
+          <input type="number" class="input" id="fitWeight" placeholder="如 65.5" step="0.1">
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <span class="fitness-form-label">运动类型（可多选）</span>
+        <div class="tag-select" id="fitExerciseTags" style="margin-top:4px;">
+          <button class="tag-option" onclick="this.classList.toggle('selected')">跑步</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">力量训练</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">游泳</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">瑜伽</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">骑行</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">HIIT</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">休息日</button>
+          <button class="tag-option" onclick="this.classList.toggle('selected')">其他</button>
+        </div>
+      </div>
+      <div class="fitness-form-row">
+        <div>
+          <span class="fitness-form-label">时长 (分钟)</span>
+          <input type="number" class="input" id="fitDuration" placeholder="如 30">
+        </div>
+        <div>
+          <span class="fitness-form-label">备注</span>
+          <input type="text" class="input" id="fitNote" placeholder="可选">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addFitnessRecord()" style="width:100%;margin-bottom:16px;">保存记录</button>
+
+      <div class="card-header"><span class="card-title">📜 历史记录</span></div>
+      <div id="fitHistoryList"></div>
+      <div class="empty-state" id="fitEmpty" style="display:none">
+        <div class="empty-state-icon">💪</div>
+        <p>暂无记录，开始记录吧！</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 个人体重趋势</span></div>
+      <div class="weight-chart-container">
+        <svg class="weight-chart-svg" id="fitWeightChart" viewBox="0 0 340 140"></svg>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-secondary);text-align:center;" id="fitWeightStats"></div>
+    </div>
+
+    <!-- Dual Dashboard -->
+    <div class="card dual-dashboard">
+      <div class="card-header"><span class="card-title">📊 双人看板</span></div>
+
+      <div class="section-title">本周运动天数</div>
+      <div class="dual-compare-row">
+        <div class="dual-compare-card">
+          <div class="dual-compare-label">👤 我</div>
+          <div class="dual-compare-value me" id="dualWeekDaysMe">0</div>
+        </div>
+        <div class="dual-compare-card">
+          <div class="dual-compare-label">👩 女朋友</div>
+          <div class="dual-compare-value girlfriend" id="dualWeekDaysGf">0</div>
+        </div>
+      </div>
+
+      <div class="section-title">本月运动总时长 (分钟)</div>
+      <div class="dual-compare-row">
+        <div class="dual-compare-card">
+          <div class="dual-compare-label">👤 我</div>
+          <div class="dual-compare-value me" id="dualMonthMinMe">0</div>
+        </div>
+        <div class="dual-compare-card">
+          <div class="dual-compare-label">👩 女朋友</div>
+          <div class="dual-compare-value girlfriend" id="dualMonthMinGf">0</div>
+        </div>
+      </div>
+
+      <div class="section-title">体重趋势对比</div>
+      <div class="weight-chart-container">
+        <svg class="weight-chart-svg" id="dualWeightChart" viewBox="0 0 340 140"></svg>
+      </div>
+
+      <div class="section-title">运动类型分布</div>
+      <div id="dualTypeDist" style="font-size:13px;"></div>
+    </div>
+  </div>
+
+  <!-- Memo (Quadrant + DDL) -->
+  <div class="panel" id="panel-memo">
+    <div class="input-group" style="margin-bottom:10px;">
+      <input type="text" class="input" id="memoSearchInput" placeholder="🔍 搜索备忘录..." oninput="renderMemos()">
+      <button class="btn btn-primary" onclick="openMemoModal()" style="flex-shrink:0;">+ 新建</button>
+    </div>
+    <div class="memo-view-tabs">
+      <button class="memo-view-tab active" id="memoTabPending" onclick="switchMemoStatus('pending')">📋 未完成</button>
+      <button class="memo-view-tab" id="memoTabDone" onclick="switchMemoStatus('done')">✅ 已完成</button>
+    </div>
+    <div id="memoListContainer"></div>
+    <div class="empty-state" id="memoEmpty" style="display:none">
+      <div class="empty-state-icon">📝</div>
+      <p>暂无备忘录，点击上方新建</p>
+    </div>
+  </div>
+
+  <!-- Finance -->
+  <div class="panel" id="panel-finance">
+    <div class="card">
+      <div class="finance-summary">
+        <div class="finance-item">
+          <div class="finance-item-label">本月收入</div>
+          <div class="finance-item-value income" id="monthIncome">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">本月支出</div>
+          <div class="finance-item-value expense" id="monthExpense">¥0</div>
+        </div>
+        <div class="finance-item">
+          <div class="finance-item-label">结余</div>
+          <div class="finance-item-value" id="monthBalance">¥0</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="finFilterAll" onclick="setFinanceFilter('all')" style="background:var(--accent);color:#fff;">全部</button>
+        <button class="btn btn-sm btn-outline" id="finFilterIncome" onclick="setFinanceFilter('income')">💰 仅收入</button>
+        <button class="btn btn-sm btn-outline" id="finFilterExpense" onclick="setFinanceFilter('expense')">💸 仅支出</button>
+        <select class="input" id="finDateFilter" onchange="setFinanceDateFilter(this.value)" style="flex:1;min-width:0;padding:6px 10px;font-size:12px;">
+          <option value="all">全部时间</option>
+          <option value="week">本周</option>
+          <option value="month" selected>本月</option>
+          <option value="year">本年</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="finance-type">
+          <button class="finance-type-btn active income" id="typeIncome" onclick="setFinanceType('income')">💰 收入</button>
+          <button class="finance-type-btn" id="typeExpense" onclick="setFinanceType('expense')">💸 支出</button>
+        </div>
+      </div>
+      <div class="input-group" style="flex-direction:column;gap:8px;">
+        <input type="number" class="input" id="financeAmount" placeholder="金额 (元)" step="0.01">
+        <input type="text" class="input" id="financeNote" placeholder="备注（可选）">
+      </div>
+      <div class="tag-select" id="financeTags"></div>
+      <button class="btn btn-primary" onclick="addFinance()" style="width:100%">记录</button>
+      <ul class="item-list" id="financeList" style="margin-top:14px;"></ul>
+    </div>
+  </div>
+
+  <!-- Pomodoro -->
+  <div class="panel" id="panel-pomodoro">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⏱️ 番茄钟</span>
+        <span class="card-badge" id="pomoPhaseBadge">专注模式</span>
+      </div>
+      <div class="pomodoro-container">
+        <div class="pomodoro-ring-wrap">
+          <svg class="pomodoro-ring-svg" viewBox="0 0 220 220">
+            <circle class="pomodoro-ring-bg" cx="110" cy="110" r="100"/>
+            <circle class="pomodoro-ring-progress" id="pomoRingProgress" cx="110" cy="110" r="100"
+              stroke-dasharray="628.3" stroke-dashoffset="0"/>
+          </svg>
+          <div class="pomodoro-time-display">
+            <div class="pomodoro-time-text" id="pomoTimeText">25:00</div>
+            <div class="pomodoro-phase-text" id="pomoPhaseText">准备开始专注</div>
+          </div>
+        </div>
+        <div class="pomodoro-controls">
+          <button class="pomodoro-btn pomodoro-btn-start" id="pomoStartBtn" onclick="togglePomodoro()">▶</button>
+          <button class="pomodoro-btn pomodoro-btn-reset" onclick="resetPomodoro()">↻</button>
+        </div>
+        <div class="pomodoro-stats">
+          <div class="pomodoro-stat">
+            <div class="pomodoro-stat-value" id="pomoTodayCount">0</div>
+            <div class="pomodoro-stat-label">今日番茄</div>
+          </div>
+          <div class="pomodoro-stat">
+            <div class="pomodoro-stat-value" id="pomoTotalMin">0</div>
+            <div class="pomodoro-stat-label">专注分钟</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">📜 今日记录</span></div>
+      <ul class="item-list" id="pomoHistoryList"></ul>
+      <div class="empty-state" id="pomoHistoryEmpty" style="display:none">
+        <div class="empty-state-icon">⏱️</div>
+        <p>今天还没有完成番茄钟</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Visualization Dashboard -->
+  <div class="panel" id="panel-datavis">
+    <div class="card dashboard-chart-card">
+      <div class="card-header">
+        <span class="card-title">📊 收支分布</span>
+        <span class="card-badge">本月</span>
+      </div>
+      <div class="dash-pie-container">
+        <svg class="dash-pie-svg" id="dashPieChart" viewBox="0 0 130 130"></svg>
+        <div class="dash-pie-legend" id="dashPieLegend"></div>
+      </div>
+    </div>
+
+    <div class="card dashboard-chart-card">
+      <div class="card-header">
+        <span class="card-title">📋 近7天健身打卡</span>
+      </div>
+      <div class="dash-bar-container" id="dashBarChart"></div>
+    </div>
+
+    <div class="card dashboard-chart-card">
+      <div class="card-header">
+        <span class="card-title">⚖️ 体重趋势</span>
+      </div>
+      <div class="weight-chart-container">
+        <svg class="weight-chart-svg" id="dashWeightChart" viewBox="0 0 340 140"></svg>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-secondary);text-align:center;" id="dashWeightStats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 综合指标</span></div>
+      <div class="dash-metric-row">
+        <div class="dash-metric">
+          <div class="dash-metric-value stat-success" id="dashMetricWorkouts">0</div>
+          <div class="dash-metric-label">总健身记录</div>
+        </div>
+        <div class="dash-metric">
+          <div class="dash-metric-value stat-warning" id="dashMetricPomos">0</div>
+          <div class="dash-metric-label">总番茄数</div>
+        </div>
+        <div class="dash-metric">
+          <div class="dash-metric-value stat-accent" id="dashMetricBalance">¥0</div>
+          <div class="dash-metric-label">本月结余</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finance Dashboard -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💰 理财看板</span>
+        <select class="input" id="dashFinDateFilter" onchange="setDashFinDateFilter(this.value)" style="padding:4px 8px;font-size:11px;width:auto;flex:none;">
+          <option value="week">本周</option>
+          <option value="month" selected>本月</option>
+          <option value="year">本年</option>
+        </select>
+      </div>
+      <div class="dash-pie-container" style="margin-bottom:12px;">
+        <svg class="dash-pie-svg" id="dashCategoryPie" viewBox="0 0 130 130"></svg>
+        <div class="dash-pie-legend" id="dashCategoryLegend"></div>
+      </div>
+      <div class="section-title">收支对比</div>
+      <div style="display:flex;gap:16px;margin-bottom:8px;">
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--success);" id="dashFinIncome">¥0</div>
+          <div style="font-size:11px;color:var(--text-secondary);">收入</div>
+        </div>
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:20px;font-weight:700;color:var(--danger);" id="dashFinExpense">¥0</div>
+          <div style="font-size:11px;color:var(--text-secondary);">支出</div>
+        </div>
+        <div style="flex:1;text-align:center;">
+          <div style="font-size:20px;font-weight:700;" id="dashFinBalance">¥0</div>
+          <div style="font-size:11px;color:var(--text-secondary);">结余</div>
+        </div>
+      </div>
+      <div class="section-title">月度趋势（近6月）</div>
+      <svg id="dashMonthTrend" viewBox="0 0 340 100" style="width:100%;height:100px;"></svg>
+    </div>
+  </div>
+
+  <!-- Industry News -->
+  <div class="panel" id="panel-news">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📰 行业动态</span>
+        <button class="btn btn-primary btn-sm" onclick="refreshNews()">🔄 刷新</button>
+      </div>
+      <div class="tag-select" id="newsTags">
+        <button class="tag-option selected" onclick="setNewsFilter('all',this)">全部</button>
+        <button class="tag-option" onclick="setNewsFilter('AI',this)">AI</button>
+        <button class="tag-option" onclick="setNewsFilter('电子制造',this)">电子制造</button>
+        <button class="tag-option" onclick="setNewsFilter('电子雾化',this)">电子雾化</button>
+        <button class="tag-option" onclick="setNewsFilter('电子烟',this)">电子烟</button>
+      </div>
+      <ul class="news-list" id="newsList"></ul>
+      <div class="news-empty" id="newsEmpty" style="display:none">
+        <div class="news-empty-icon">📡</div>
+        <p>点击刷新获取最新行业动态</p>
+        <button class="btn btn-primary btn-sm" onclick="refreshNews()" style="margin-top:10px;">获取动态</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">总览</span>
+  </button>
+  <button class="nav-item" data-tab="fitness" onclick="switchTab('fitness')">
+    <span class="nav-icon">🏋️</span>
+    <span class="nav-label">健身</span>
+  </button>
+  <button class="nav-item" data-tab="memo" onclick="switchTab('memo')">
+    <span class="nav-icon">📝</span>
+    <span class="nav-label">备忘录</span>
+  </button>
+  <button class="nav-item" data-tab="finance" onclick="switchTab('finance')">
+    <span class="nav-icon">💰</span>
+    <span class="nav-label">理财</span>
+  </button>
+  <button class="nav-item" data-tab="pomodoro" onclick="switchTab('pomodoro')">
+    <span class="nav-icon">⏱️</span>
+    <span class="nav-label">番茄</span>
+  </button>
+  <button class="nav-item" data-tab="datavis" onclick="switchTab('datavis')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">数据</span>
+  </button>
+  <button class="nav-item" data-tab="news" onclick="switchTab('news')">
+    <span class="nav-icon">📰</span>
+    <span class="nav-label">动态</span>
+  </button>
+</nav>
+
+<!-- Memo Modal (Quadrant + DDL) -->
+<div class="modal-overlay" id="memoModal" style="display:none" onclick="if(event.target===this)closeMemoModal()">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="memoModalTitle">新建备忘录</div>
+    <input class="modal-input" id="memoTitleInput" placeholder="标题">
+    <textarea class="modal-input modal-textarea" id="memoContentInput" placeholder="内容..."></textarea>
+    <div style="margin-bottom:10px;">
+      <span class="fitness-form-label">选择象限</span>
+      <div class="quadrant-matrix" id="memoQuadrantPicker" style="margin-top:6px;">
+        <div class="quadrant-cell q-not-urgent-important" data-quadrant="not-urgent-important" onclick="selectQuadrant('not-urgent-important')">
+          <div class="quadrant-cell-title">重要不紧急</div>
+          <div class="quadrant-cell-sub">规划型</div>
+        </div>
+        <div class="quadrant-cell q-urgent-important" data-quadrant="urgent-important" onclick="selectQuadrant('urgent-important')">
+          <div class="quadrant-cell-title">重要紧急</div>
+          <div class="quadrant-cell-sub">立即做</div>
+        </div>
+        <div class="quadrant-cell q-not-urgent-not-important" data-quadrant="not-urgent-not-important" onclick="selectQuadrant('not-urgent-not-important')">
+          <div class="quadrant-cell-title">不重要不紧急</div>
+          <div class="quadrant-cell-sub">休闲型</div>
+        </div>
+        <div class="quadrant-cell q-urgent-not-important" data-quadrant="urgent-not-important" onclick="selectQuadrant('urgent-not-important')">
+          <div class="quadrant-cell-title">不重要紧急</div>
+          <div class="quadrant-cell-sub">委托/快速做</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <span class="fitness-form-label">截止日期 (DDL)</span>
+      <input type="date" class="modal-input" id="memoDdlInput" style="margin-bottom:0;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeMemoModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveMemo()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nav Customizer Modal -->
+<div class="modal-overlay" id="navCustomModal" style="display:none" onclick="if(event.target===this)closeNavCustomizer()">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔧 自定义导航排序</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">使用 ↑ ↓ 按钮调整导航顺序</p>
+    <div id="navCustomList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="resetNavOrder()">重置默认</button>
+      <button class="btn btn-primary" onclick="closeNavCustomizer()">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ========== DATA LAYER (IndexedDB + localStorage) ==========
+const STORAGE_KEY = 'personal_center_data';
+const NAV_ORDER_KEY = 'personal_center_nav_order';
+const DB_NAME = 'personal_center_db';
+const DB_VERSION = 2;
+const DB_STORE = 'appdata';
+let dbInstance = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (dbInstance) return resolve(dbInstance);
+    if (!window.indexedDB) { resolve(null); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => { dbInstance = req.result; resolve(dbInstance); };
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) {
+        db.createObjectStore(DB_STORE, { keyPath: 'key' });
+      }
+    };
+  });
+}
+
+async function loadFromDB() {
+  try {
+    const db = await openDB();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const store = tx.objectStore(DB_STORE);
+      const req = store.get('main');
+      req.onsuccess = () => resolve(req.result ? req.result.value : null);
+      req.onerror = () => resolve(null);
+    });
+  } catch(e) { return null; }
+}
+
+async function saveToDB(dataObj) {
+  try {
+    const db = await openDB();
+    if (!db) return;
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    const store = tx.objectStore(DB_STORE);
+    store.put({ key: 'main', value: dataObj });
+  } catch(e) {}
+}
+
+function getDefaultData() {
+  return {
+    fitness: { records: [] },
+    memos: [],
+    finances: [],
+    dailyNote: '',
+    lastNewsFetch: null,
+    cachedNews: [],
+    pomodoros: [],
+  };
+}
+
+// Demo seed data for visual showcase
+function getDemoData() {
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+  const offsetDate = (n) => {
+    const d = new Date(today); d.setDate(d.getDate() - n);
+    return d.toISOString().split('T')[0];
+  };
+  const offsetISO = (n, h = 9, m = 0) => {
+    const d = new Date(today); d.setDate(d.getDate() - n); d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  };
+
+  // Fitness records: 2 weeks of data for me + girlfriend
+  const fitRecs = [];
+  const exercises = ['跑步', '力量训练', '游泳', '瑜伽', '骑行', 'HIIT', '休息日'];
+  for (let i = 0; i < 14; i++) {
+    if (Math.random() > 0.25) {
+      const types = [exercises[Math.floor(Math.random() * 6)]];
+      if (Math.random() > 0.7) types.push(exercises[Math.floor(Math.random() * 6)]);
+      fitRecs.push({
+        id: 'f-me-' + i,
+        person: 'me',
+        date: offsetDate(i),
+        weight: +(68 - i * 0.15 + (Math.random() - 0.5) * 0.4).toFixed(1),
+        exerciseTypes: types,
+        duration: 30 + Math.floor(Math.random() * 60),
+        note: i === 0 ? '今天状态不错' : '',
+        createdAt: offsetISO(i, 8),
+      });
+    }
+    if (Math.random() > 0.3) {
+      const types = [exercises[Math.floor(Math.random() * 6)]];
+      fitRecs.push({
+        id: 'f-gf-' + i,
+        person: 'girlfriend',
+        date: offsetDate(i),
+        weight: +(52 - i * 0.08 + (Math.random() - 0.5) * 0.3).toFixed(1),
+        exerciseTypes: types,
+        duration: 25 + Math.floor(Math.random() * 50),
+        note: '',
+        createdAt: offsetISO(i, 9),
+      });
+    }
+  }
+
+  // Memos: 9 entries across quadrants
+  const memos = [
+    { id: 'm1', title: '完成 Q3 招聘仪表板', content: '爱尔兰区三重过滤、提前启动状态排序、超周期预警', quadrant: 'urgent-important', dueDate: offsetDate(0), completed: false, createdAt: offsetISO(1), updatedAt: offsetISO(1) },
+    { id: 'm2', title: '平安 HRBP 业务面', content: 'R&D 招聘、校招、金融科技人才发展三大模块准备', quadrant: 'urgent-important', dueDate: offsetDate(-2), completed: false, createdAt: offsetISO(2), updatedAt: offsetISO(2) },
+    { id: 'm3', title: '复习 UK CAA CAP 790', content: 'Ramp Agent JD 需要对照标准条款', quadrant: 'urgent-important', dueDate: offsetDate(-7), completed: false, createdAt: offsetISO(3), updatedAt: offsetISO(3) },
+    { id: 'm4', title: '整理招聘合规 PPT', content: '30 分钟课件，国内+海外双线合规', quadrant: 'not-urgent-important', dueDate: offsetDate(-10), completed: false, createdAt: offsetISO(4), updatedAt: offsetISO(4) },
+    { id: 'm5', title: '完善 PVG GM 360 评估看板', content: '输出综合版/实名版/匿名版三份', quadrant: 'not-urgent-important', dueDate: offsetDate(-14), completed: false, createdAt: offsetISO(5), updatedAt: offsetISO(5) },
+    { id: 'm6', title: '回复候选人邮件', content: '5 封待回复的求职邮件', quadrant: 'urgent-not-important', dueDate: offsetDate(0), completed: false, createdAt: offsetISO(1, 14), updatedAt: offsetISO(1, 14) },
+    { id: 'm7', title: '整理会议纪要', content: '昨日团队周会内容', quadrant: 'urgent-not-important', dueDate: offsetDate(-2), completed: false, createdAt: offsetISO(2, 15), updatedAt: offsetISO(2, 15) },
+    { id: 'm8', title: '研究 Notion 模板', content: '看看有没有适合团队周报的模板', quadrant: 'not-urgent-not-important', dueDate: null, completed: false, createdAt: offsetISO(7, 20), updatedAt: offsetISO(7, 20) },
+    { id: 'm9', title: '学习 Claude 新功能', content: '最新版本的能力提升', quadrant: 'not-urgent-not-important', dueDate: null, completed: false, createdAt: offsetISO(8, 21), updatedAt: offsetISO(8, 21) },
+  ];
+
+  // Finances: 30 days
+  const finances = [];
+  const expCats = ['餐饮', '交通', '购物', '住房', '娱乐', '医疗', '教育'];
+  for (let i = 0; i < 30; i++) {
+    if (Math.random() > 0.4) {
+      finances.push({
+        id: 'f-' + i,
+        type: 'expense',
+        amount: +(20 + Math.random() * 280).toFixed(2),
+        note: expCats[Math.floor(Math.random() * expCats.length)],
+        tags: [],
+        date: offsetISO(i, 12),
+      });
+    }
+    if (Math.random() > 0.85) {
+      finances.push({
+        id: 'fi-' + i,
+        type: 'income',
+        amount: +(500 + Math.random() * 3000).toFixed(2),
+        note: ['工资', '奖金', '兼职', '投资'][Math.floor(Math.random() * 4)],
+        tags: [],
+        date: offsetISO(i, 10),
+      });
+    }
+  }
+
+  // Pomodoros: today 4 sessions
+  const pomodoros = [];
+  for (let i = 0; i < 4; i++) {
+    pomodoros.push({
+      id: 'p-' + i,
+      duration: 25,
+      type: 'focus',
+      date: offsetISO(0, 9 + i * 2),
+    });
+  }
+
+  return {
+    fitness: { records: fitRecs },
+    memos,
+    finances,
+    dailyNote: '今天要完成 R&D 招聘策略文档初稿，晚饭约女朋友 7 点。',
+    lastNewsFetch: new Date().toISOString(),
+    cachedNews: [],
+    pomodoros,
+  };
+}
+
+async function loadData() {
+  const dbData = await loadFromDB();
+  if (dbData) {
+    const defaults = getDefaultData();
+    const merged = Object.assign(defaults, dbData);
+    // Ensure fitness.records exists
+    if (!merged.fitness || !merged.fitness.records) {
+      merged.fitness = { records: [] };
+    }
+    // Migrate old data: remove tasks, achievements, weights, workouts
+    delete merged.tasks;
+    delete merged.achievements;
+    delete merged.weights;
+    delete merged.workouts;
+    delete merged.darkMode;
+    return merged;
+  }
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    const defaults = getDefaultData();
+    const parsed = JSON.parse(raw);
+    const merged = Object.assign(defaults, parsed);
+    if (!merged.fitness || !merged.fitness.records) {
+      merged.fitness = { records: [] };
+    }
+    delete merged.tasks;
+    delete merged.achievements;
+    delete merged.weights;
+    delete merged.workouts;
+    delete merged.darkMode;
+    return merged;
+  }
+  return getDefaultData();
+}
+
+function saveData(d) {
+  saveToDB(d);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+}
+
+async function clearAllData() {
+  // Clear IndexedDB
+  try {
+    const dbs = await indexedDB.databases();
+    for (const db of dbs) {
+      indexedDB.deleteDatabase(db.name);
+    }
+  } catch(e) { /* ignore */ }
+  // Clear localStorage
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(NAV_ORDER_KEY);
+}
+
+// ========== STATE ==========
+let data = getDefaultData();
+let currentTab = 'dashboard';
+let financeType = 'income';
+let financeFilter = 'all'; let financeDateFilter = 'month';
+let newsFilter = 'all';
+let editingMemoId = null;
+let selectedQuadrant = 'not-urgent-important';
+let memoStatus = 'pending';
+let fitnessTab = 'me';
+let navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news'];
+
+// Pomodoro state
+const POMO_FOCUS = 25 * 60;
+const POMO_BREAK = 5 * 60;
+let pomoMode = 'focus';
+let pomoTimeLeft = POMO_FOCUS;
+let pomoRunning = false;
+let pomoInterval = null;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 100;
+
+// ========== NAV DEFINITIONS ==========
+const NAV_DEFS = [
+  { id: 'dashboard', icon: '🏠', label: '总览' },
+  { id: 'fitness', icon: '🏋️', label: '健身' },
+  { id: 'memo', icon: '📝', label: '备忘录' },
+  { id: 'finance', icon: '💰', label: '理财' },
+  { id: 'pomodoro', icon: '⏱️', label: '番茄' },
+  { id: 'datavis', icon: '📊', label: '数据' },
+  { id: 'news', icon: '📰', label: '动态' },
+];
+
+// ========== UTILS ==========
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+  if (diff < 172800000) return '昨天';
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${m}/${day}`;
+}
+
+function formatFullDate(dateStr) {
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function getMonthRange() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function getWeekRange() {
+  const now = new Date();
+  const day = now.getDay() || 7;
+  const start = new Date(now);
+  start.setDate(now.getDate() - day + 1);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  end.setHours(23, 59, 59, 999);
+  return { start: start.toISOString().split('T')[0], end: end.toISOString().split('T')[0] };
+}
+
+function getYearRange() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const end = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 1500);
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(dateStr + 'T00:00:00');
+  target.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / 86400000);
+}
+
+const quadrantLabels = {
+  'urgent-important': '重要紧急',
+  'not-urgent-important': '重要不紧急',
+  'urgent-not-important': '不重要紧急',
+  'not-urgent-not-important': '不重要不紧急'
+};
+
+function ddlLabel(dateStr) {
+  const days = daysUntil(dateStr);
+  if (days === null) return '';
+  if (days < 0) return '已过期❗';
+  if (days === 0) return '今天截止⚠️';
+  if (days === 1) return '明天截止⏰';
+  return `还有${days}天`;
+}
+
+function ddlClass(dateStr) {
+  const days = daysUntil(dateStr);
+  if (days === null) return 'normal';
+  if (days < 0) return 'overdue';
+  if (days <= 1) return 'urgent';
+  if (days <= 3) return 'warning';
+  return 'normal';
+}
+
+// ========== HEADER ==========
+function updateHeader() {
+  const now = new Date();
+  const h = now.getHours();
+  let g = '早上好';
+  if (h >= 12 && h < 18) g = '下午好';
+  else if (h >= 18) g = '晚上好';
+  document.getElementById('greeting').textContent = g;
+  const dayNames = ['日','一','二','三','四','五','六'];
+  document.getElementById('headerDate').textContent =
+    `${now.getMonth()+1}月${now.getDate()}日 周${dayNames[now.getDay()]}`;
+
+  // Salary countdown: payday is 22nd each month
+  const payDay = 22;
+  const today = now.getDate();
+  let daysUntilPay;
+  if (today <= payDay) {
+    daysUntilPay = payDay - today;
+  } else {
+    // Next month's 22nd
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    daysUntilPay = (lastDay - today) + payDay;
+  }
+  const salaryEl = document.getElementById('headerSalary');
+  if (daysUntilPay === 0) {
+    salaryEl.textContent = '💰 今天发薪！';
+    salaryEl.style.color = '#34d399';
+  } else if (daysUntilPay <= 3) {
+    salaryEl.textContent = `💰 距发薪 ${daysUntilPay} 天`;
+    salaryEl.style.color = '#fbbf24';
+  } else {
+    salaryEl.textContent = `💰 距发薪 ${daysUntilPay} 天`;
+    salaryEl.style.color = '';
+  }
+}
+
+// ========== NAV ORDER ==========
+function loadNavOrder() {
+  const saved = localStorage.getItem(NAV_ORDER_KEY);
+  if (saved) {
+    try {
+      const order = JSON.parse(saved);
+      if (Array.isArray(order) && order.length === 7) {
+        navOrder = order;
+      }
+    } catch(e) {}
+  }
+}
+
+function saveNavOrder() {
+  localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(navOrder));
+}
+
+function renderBottomNav() {
+  const nav = document.getElementById('bottomNav');
+  nav.innerHTML = navOrder.map(id => {
+    const def = NAV_DEFS.find(d => d.id === id);
+    if (!def) return '';
+    return `<button class="nav-item ${id === currentTab ? 'active' : ''}" data-tab="${id}" onclick="switchTab('${id}')">
+      <span class="nav-icon">${def.icon}</span>
+      <span class="nav-label">${def.label}</span>
+    </button>`;
+  }).join('');
+}
+
+function openNavCustomizer() {
+  renderNavCustomList();
+  document.getElementById('navCustomModal').style.display = 'flex';
+}
+
+function closeNavCustomizer() {
+  document.getElementById('navCustomModal').style.display = 'none';
+}
+
+async function resetAllData() {
+  if (!confirm('确定要清空所有数据吗？此操作不可撤销。')) return;
+  await clearAllData();
+  data = getDefaultData();
+  saveData(data);
+  renderAll();
+  switchTab('dashboard');
+  showToast('数据已清空 ✅');
+}
+
+function renderNavCustomList() {
+  const container = document.getElementById('navCustomList');
+  container.innerHTML = navOrder.map((id, i) => {
+    const def = NAV_DEFS.find(d => d.id === id);
+    if (!def) return '';
+    return `<div class="nav-custom-row">
+      <span class="nav-custom-icon">${def.icon}</span>
+      <span class="nav-custom-label">${def.label}</span>
+      <button class="nav-custom-btn" ${i === 0 ? 'disabled' : ''} onclick="moveNavItem(${i}, -1)">↑</button>
+      <button class="nav-custom-btn" ${i === navOrder.length - 1 ? 'disabled' : ''} onclick="moveNavItem(${i}, 1)">↓</button>
+    </div>`;
+  }).join('');
+}
+
+function moveNavItem(index, dir) {
+  const newIndex = index + dir;
+  if (newIndex < 0 || newIndex >= navOrder.length) return;
+  const tmp = navOrder[index];
+  navOrder[index] = navOrder[newIndex];
+  navOrder[newIndex] = tmp;
+  saveNavOrder();
+  renderNavCustomList();
+  renderBottomNav();
+}
+
+function resetNavOrder() {
+  navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news'];
+  saveNavOrder();
+  renderNavCustomList();
+  renderBottomNav();
+  showToast('已重置为默认排序');
+}
+
+// ========== TAB SWITCHING ==========
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+  document.querySelector(`.tab[data-tab="${tab}"]`)?.classList.add('active');
+  document.querySelector(`.nav-item[data-tab="${tab}"]`)?.classList.add('active');
+  document.getElementById(`panel-${tab}`)?.classList.add('active');
+
+  if (tab === 'dashboard') renderDashboard();
+  else if (tab === 'fitness') renderFitness();
+  else if (tab === 'memo') renderMemos();
+  else if (tab === 'finance') renderFinance();
+  else if (tab === 'news') renderNews();
+  else if (tab === 'pomodoro') renderPomodoro();
+  else if (tab === 'datavis') renderDataVis();
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  // Memo stats
+  const memos = data.memos;
+  document.getElementById('dashMemoCount').textContent = memos.length;
+  document.getElementById('dashMemoUrgent').textContent = memos.filter(m => m.quadrant === 'urgent-important').length;
+  document.getElementById('dashMemoBadge').textContent = memos.length + '项';
+
+  // Fitness today
+  const todayStr = getTodayStr();
+  const todayFit = data.fitness.records.filter(r => r.date === todayStr).length;
+  document.getElementById('dashFitToday').textContent = todayFit;
+
+  // Pomodoro today
+  const todayPomos = data.pomodoros.filter(p => p.date.startsWith(todayStr)).length;
+  document.getElementById('dashPomoToday').textContent = todayPomos;
+
+  // Quadrant matrix overview
+  const quadMatrix = document.getElementById('dashQuadrantMatrix');
+  const quadrants = [
+    { id: 'not-urgent-important', label: '重要不紧急', cls: 'q-not-urgent-important' },
+    { id: 'urgent-important', label: '重要紧急', cls: 'q-urgent-important' },
+    { id: 'not-urgent-not-important', label: '不重要不紧急', cls: 'q-not-urgent-not-important' },
+    { id: 'urgent-not-important', label: '不重要紧急', cls: 'q-urgent-not-important' },
+  ];
+  quadMatrix.innerHTML = quadrants.map(q => {
+    const count = memos.filter(m => m.quadrant === q.id).length;
+    const urgentCount = memos.filter(m => m.quadrant === q.id && m.dueDate && daysUntil(m.dueDate) !== null && daysUntil(m.dueDate) <= 3).length;
+    return `<div class="quadrant-cell ${q.cls}" onclick="switchTab('memo')">
+      <div class="quadrant-cell-title">${q.label}</div>
+      <div class="quadrant-cell-count">${count}</div>
+      ${urgentCount > 0 ? `<div class="quadrant-cell-sub">${urgentCount} 项临近DDL</div>` : '<div class="quadrant-cell-sub">&nbsp;</div>'}
+    </div>`;
+  }).join('');
+
+  // DDL alert: uncompleted memos due within 1 day
+  const ddlMemos = memos.filter(m => !m.completed && m.dueDate && daysUntil(m.dueDate) !== null && daysUntil(m.dueDate) <= 1);
+  document.getElementById('dashDdlBadge').textContent = ddlMemos.length + '项';
+  const ddlList = document.getElementById('dashDdlList');
+  const ddlEmpty = document.getElementById('dashDdlEmpty');
+  if (ddlMemos.length === 0) {
+    ddlList.innerHTML = '';
+    ddlEmpty.style.display = 'block';
+  } else {
+    ddlEmpty.style.display = 'none';
+    ddlList.innerHTML = ddlMemos.map(m => {
+      const d = daysUntil(m.dueDate);
+      let statusTag = d < 0 ? '<span style="color:#f87171;font-weight:600;">已过期❗</span>' :
+        d === 0 ? '<span style="color:#fbbf24;font-weight:600;">今天截止⚠️</span>' :
+        '<span style="color:#fb923c;font-weight:600;">明天截止⏰</span>';
+      const qLabel = quadrantLabels[m.quadrant] || '';
+      return `<div class="memo-card-item" style="border-left:3px solid var(--danger);padding-left:12px;">
+        <div class="memo-checkbox" onclick="event.stopPropagation();toggleMemoComplete('${m.id}')"></div>
+        <div style="flex:1;min-width:0;" onclick="openMemoModal('${m.id}')">
+          <div class="memo-card-item-title">${escapeHtml(m.title)}</div>
+          <div class="memo-card-item-footer">
+            <span>${statusTag}</span>
+            ${qLabel ? `<span style="font-size:11px;color:var(--text-secondary);">${qLabel}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Fitness weekly compare
+  const weekRange = getWeekRange();
+  const weekRecords = data.fitness.records.filter(r => r.date >= weekRange.start && r.date <= weekRange.end);
+  const meDays = new Set(weekRecords.filter(r => r.person === 'me').map(r => r.date)).size;
+  const gfDays = new Set(weekRecords.filter(r => r.person === 'girlfriend').map(r => r.date)).size;
+  document.getElementById('dashFitnessCompare').innerHTML = `
+    <div class="dual-compare-card">
+      <div class="dual-compare-label">👤 我</div>
+      <div class="dual-compare-value me">${meDays}</div>
+    </div>
+    <div class="dual-compare-card">
+      <div class="dual-compare-label">👩 女朋友</div>
+      <div class="dual-compare-value girlfriend">${gfDays}</div>
+    </div>
+  `;
+
+  // Finance summary
+  const monthRange = getMonthRange();
+  const monthFinances = data.finances.filter(f => f.date >= monthRange.start && f.date <= monthRange.end);
+  const income = monthFinances.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0);
+  const expense = monthFinances.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  document.getElementById('dashMonthIncome').textContent = '¥' + income.toFixed(2);
+  document.getElementById('dashMonthExpense').textContent = '¥' + expense.toFixed(2);
+  const balance = income - expense;
+  const balEl = document.getElementById('dashMonthBalance');
+  balEl.textContent = (balance >= 0 ? '¥' : '-¥') + Math.abs(balance).toFixed(2);
+  balEl.style.color = balance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  // Today's finance
+  const todayStr2 = getTodayStr();
+  const todayFinances = data.finances.filter(f => f.date.startsWith(todayStr2));
+  const tIncome = todayFinances.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0);
+  const tExpense = todayFinances.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  const tBalance = tIncome - tExpense;
+  document.getElementById('dashTodayIncome').textContent = '¥' + tIncome.toFixed(2);
+  document.getElementById('dashTodayExpense').textContent = '¥' + tExpense.toFixed(2);
+  const tBalEl = document.getElementById('dashTodayBalance');
+  tBalEl.textContent = (tBalance >= 0 ? '¥' : '-¥') + Math.abs(tBalance).toFixed(2);
+  tBalEl.style.color = tBalance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  document.getElementById('dailyNote').value = data.dailyNote || '';
+}
+
+function saveDailyNote() {
+  data.dailyNote = document.getElementById('dailyNote').value;
+  saveData(data);
+  showToast('备注已保存 ✅');
+}
+
+// ========== FITNESS (Dual Person) ==========
+function switchFitnessTab(person) {
+  fitnessTab = person;
+  document.getElementById('fitTabMe').classList.toggle('active', person === 'me');
+  document.getElementById('fitTabGf').classList.toggle('active', person === 'girlfriend');
+  document.getElementById('fitDate').value = getTodayStr();
+  renderFitness();
+}
+
+function addFitnessRecord() {
+  const date = document.getElementById('fitDate').value;
+  const weight = parseFloat(document.getElementById('fitWeight').value);
+  const duration = parseInt(document.getElementById('fitDuration').value);
+  const note = document.getElementById('fitNote').value.trim();
+  const selectedTypes = [...document.querySelectorAll('#fitExerciseTags .tag-option.selected')].map(b => b.textContent);
+
+  if (!date) { showToast('请选择日期'); return; }
+  if (!weight && !duration && selectedTypes.length === 0) { showToast('请至少填写一项'); return; }
+
+  const record = {
+    id: genId(),
+    person: fitnessTab,
+    date: date,
+    weight: weight || null,
+    exerciseTypes: selectedTypes,
+    duration: duration || 0,
+    note: note,
+    createdAt: new Date().toISOString(),
+  };
+
+  data.fitness.records.push(record);
+  saveData(data);
+
+  // Clear form
+  document.getElementById('fitWeight').value = '';
+  document.getElementById('fitDuration').value = '';
+  document.getElementById('fitNote').value = '';
+  document.querySelectorAll('#fitExerciseTags .tag-option.selected').forEach(b => b.classList.remove('selected'));
+
+  renderFitness();
+  showToast('记录已保存 💪');
+}
+
+function deleteFitnessRecord(id) {
+  data.fitness.records = data.fitness.records.filter(r => r.id !== id);
+  saveData(data);
+  renderFitness();
+  showToast('已删除');
+}
+
+function renderFitnessPersonWeightChart() {
+  const records = data.fitness.records
+    .filter(r => r.person === fitnessTab && r.weight)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-14);
+  renderWeightChart('fitWeightChart', 'fitWeightStats', records, fitnessTab === 'me' ? '#60a5fa' : '#f9a8d4');
+}
+
+function renderFitness() {
+  // Reset date input
+  if (!document.getElementById('fitDate').value) {
+    document.getElementById('fitDate').value = getTodayStr();
+  }
+
+  // History list
+  const records = data.fitness.records
+    .filter(r => r.person === fitnessTab)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const listEl = document.getElementById('fitHistoryList');
+  const emptyEl = document.getElementById('fitEmpty');
+
+  if (records.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = records.map(r => `
+      <div class="fitness-record">
+        <div class="fitness-record-top">
+          <span class="fitness-record-date">${r.date}</span>
+          ${r.weight ? `<span class="fitness-record-weight">${r.weight}kg</span>` : ''}
+          <button class="fitness-record-del" onclick="deleteFitnessRecord('${r.id}')">×</button>
+        </div>
+        <div class="fitness-record-detail">
+          ${r.exerciseTypes.length > 0 ? r.exerciseTypes.map(t => `<span style="background:var(--accent-light);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:11px;margin-right:4px;">${t}</span>`).join('') : ''}
+          ${r.duration > 0 ? `<span style="margin-left:4px;">${r.duration}分钟</span>` : ''}
+          ${r.note ? `<br><span>${escapeHtml(r.note)}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Personal weight chart
+  renderFitnessPersonWeightChart();
+
+  // Dual dashboard
+  renderDualDashboard();
+}
+
+function renderDualDashboard() {
+  const weekRange = getWeekRange();
+  const monthRange = getMonthRange();
+  const allRecords = data.fitness.records;
+
+  // Week days
+  const weekRecords = allRecords.filter(r => r.date >= weekRange.start && r.date <= weekRange.end);
+  const meWeekDays = new Set(weekRecords.filter(r => r.person === 'me').map(r => r.date)).size;
+  const gfWeekDays = new Set(weekRecords.filter(r => r.person === 'girlfriend').map(r => r.date)).size;
+  document.getElementById('dualWeekDaysMe').textContent = meWeekDays;
+  document.getElementById('dualWeekDaysGf').textContent = gfWeekDays;
+
+  // Month total minutes
+  const monthRecords = allRecords.filter(r => r.date >= monthRange.start.split('T')[0] && r.date <= monthRange.end.split('T')[0]);
+  const meMonthMin = monthRecords.filter(r => r.person === 'me').reduce((s, r) => s + (r.duration || 0), 0);
+  const gfMonthMin = monthRecords.filter(r => r.person === 'girlfriend').reduce((s, r) => s + (r.duration || 0), 0);
+  document.getElementById('dualMonthMinMe').textContent = meMonthMin;
+  document.getElementById('dualMonthMinGf').textContent = gfMonthMin;
+
+  // Dual weight chart
+  const meWeights = allRecords.filter(r => r.person === 'me' && r.weight).sort((a,b) => a.date.localeCompare(b.date)).slice(-14);
+  const gfWeights = allRecords.filter(r => r.person === 'girlfriend' && r.weight).sort((a,b) => a.date.localeCompare(b.date)).slice(-14);
+  renderDualWeightChart(meWeights, gfWeights);
+
+  // Type distribution
+  const meTypes = {};
+  const gfTypes = {};
+  allRecords.forEach(r => {
+    const target = r.person === 'me' ? meTypes : gfTypes;
+    r.exerciseTypes.forEach(t => { target[t] = (target[t] || 0) + 1; });
+  });
+  const allTypes = [...new Set([...Object.keys(meTypes), ...Object.keys(gfTypes)])];
+  const typeDistEl = document.getElementById('dualTypeDist');
+  if (allTypes.length === 0) {
+    typeDistEl.innerHTML = '<span style="color:var(--text-secondary);">暂无数据</span>';
+  } else {
+    typeDistEl.innerHTML = allTypes.map(t => {
+      const meCount = meTypes[t] || 0;
+      const gfCount = gfTypes[t] || 0;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
+        <span style="font-weight:500;">${t}</span>
+        <span><span style="color:#60a5fa;font-weight:600;">${meCount}</span> / <span style="color:#f9a8d4;font-weight:600;">${gfCount}</span></span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderDualWeightChart(meWeights, gfWeights) {
+  const svg = document.getElementById('dualWeightChart');
+  const allWeights = [...meWeights.map(w => w.weight), ...gfWeights.map(w => w.weight)].filter(v => v);
+  if (allWeights.length < 2) {
+    svg.innerHTML = `<text x="170" y="70" text-anchor="middle" fill="var(--text-secondary)" font-size="13">两人体重数据后显示对比</text>`;
+    return;
+  }
+  const min = Math.floor(Math.min(...allWeights) - 1);
+  const max = Math.ceil(Math.max(...allWeights) + 1);
+  const range = max - min || 1;
+  const w = 340, h = 140, pad = 10;
+
+  function buildPoints(records) {
+    if (records.length < 1) return [];
+    return records.map((r, i) => {
+      const x = records.length === 1 ? pad : pad + (i / (records.length - 1)) * (w - 2 * pad);
+      const y = h - pad - ((r.weight - min) / range) * (h - 2 * pad);
+      return { x, y, val: r.weight };
+    });
+  }
+
+  const mePts = buildPoints(meWeights);
+  const gfPts = buildPoints(gfWeights);
+
+  let html = '';
+
+  // Me line (blue)
+  if (mePts.length >= 2) {
+    html += `<polyline points="${mePts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    mePts.forEach(p => {
+      html += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#60a5fa" stroke="var(--card)" stroke-width="1"/>`;
+    });
+  }
+
+  // GF line (pink)
+  if (gfPts.length >= 2) {
+    html += `<polyline points="${gfPts.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#f9a8d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    gfPts.forEach(p => {
+      html += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#f9a8d4" stroke="var(--card)" stroke-width="1"/>`;
+    });
+  }
+
+  html += `<text x="10" y="12" fill="#60a5fa" font-size="10">👤 我</text>`;
+  html += `<text x="280" y="12" fill="#f9a8d4" font-size="10">👩 女朋友</text>`;
+
+  svg.innerHTML = html;
+}
+
+function renderWeightChart(svgElId, statsElId, records, color) {
+  const svg = document.getElementById(svgElId);
+  if (!svg) return;
+  const weights = records || [];
+  if (weights.length < 2) {
+    svg.innerHTML = `<text x="170" y="70" text-anchor="middle" fill="var(--text-secondary)" font-size="13">记录体重数据后显示趋势</text>`;
+    if (statsElId) document.getElementById(statsElId).textContent = '';
+    return;
+  }
+  const vals = weights.map(w => w.weight);
+  const min = Math.floor(Math.min(...vals) - 1);
+  const max = Math.ceil(Math.max(...vals) + 1);
+  const range = max - min || 1;
+  const w = 340, h = 140, pad = 10;
+  const points = vals.map((v, i) => {
+    const x = pad + (i / (vals.length - 1)) * (w - 2 * pad);
+    const y = h - pad - ((v - min) / range) * (h - 2 * pad);
+    return { x, y, val: v };
+  });
+  const accentColor = color || '#818cf8';
+  svg.innerHTML = `
+    <polyline points="${points.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${accentColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${points.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${accentColor}" stroke="var(--card)" stroke-width="1.5"/>`).join('')}
+    <text x="170" y="12" text-anchor="middle" fill="var(--text-secondary)" font-size="10">体重趋势 (kg)</text>
+  `;
+  const latest = vals[vals.length - 1];
+  const first = vals[0];
+  const diff = (latest - first).toFixed(1);
+  const sign = diff > 0 ? '+' : '';
+  if (statsElId) document.getElementById(statsElId).textContent = `最新: ${latest}kg | 变化: ${sign}${diff}kg`;
+}
+
+// ========== MEMO (Quadrant + DDL) ==========
+function switchMemoStatus(status) {
+  memoStatus = status;
+  document.getElementById('memoTabPending').classList.toggle('active', status === 'pending');
+  document.getElementById('memoTabDone').classList.toggle('active', status === 'done');
+  renderMemos();
+}
+
+function toggleMemoComplete(id) {
+  const memo = data.memos.find(m => m.id === id);
+  if (!memo) return;
+  memo.completed = !memo.completed;
+  memo.updatedAt = new Date().toISOString();
+  saveData(data);
+  renderMemos();
+  renderDashboard();
+  showToast(memo.completed ? '已完成 ✅' : '已取消完成');
+}
+
+function openMemoModal(id) {
+  editingMemoId = id || null;
+  selectedQuadrant = 'not-urgent-important';
+  document.getElementById('memoModal').style.display = 'flex';
+  document.getElementById('memoTitleInput').value = '';
+  document.getElementById('memoContentInput').value = '';
+  document.getElementById('memoDdlInput').value = '';
+  document.getElementById('memoModalTitle').textContent = '新建备忘录';
+  document.querySelectorAll('#memoQuadrantPicker .quadrant-cell').forEach(c => c.classList.remove('selected'));
+
+  if (id) {
+    const memo = data.memos.find(m => m.id === id);
+    if (memo) {
+      document.getElementById('memoTitleInput').value = memo.title;
+      document.getElementById('memoContentInput').value = memo.content;
+      document.getElementById('memoDdlInput').value = memo.dueDate || '';
+      document.getElementById('memoModalTitle').textContent = '编辑备忘录';
+      selectedQuadrant = memo.quadrant || 'not-urgent-not-important';
+      document.querySelectorAll('#memoQuadrantPicker .quadrant-cell').forEach(c => {
+        c.classList.toggle('selected', c.dataset.quadrant === selectedQuadrant);
+      });
+    }
+  } else {
+    // Pre-select default quadrant
+    document.querySelector('#memoQuadrantPicker .quadrant-cell[data-quadrant="not-urgent-important"]')?.classList.add('selected');
+    selectedQuadrant = 'not-urgent-important';
+  }
+}
+
+function closeMemoModal() {
+  document.getElementById('memoModal').style.display = 'none';
+  editingMemoId = null;
+}
+
+function selectQuadrant(quadrant) {
+  selectedQuadrant = quadrant;
+  document.querySelectorAll('#memoQuadrantPicker .quadrant-cell').forEach(c => {
+    c.classList.toggle('selected', c.dataset.quadrant === quadrant);
+  });
+}
+
+function saveMemo() {
+  const title = document.getElementById('memoTitleInput').value.trim();
+  const content = document.getElementById('memoContentInput').value.trim();
+  const dueDate = document.getElementById('memoDdlInput').value || null;
+
+  if (!title && !content) { showToast('请输入内容'); return; }
+
+  if (editingMemoId) {
+    const memo = data.memos.find(m => m.id === editingMemoId);
+    if (memo) {
+      memo.title = title || '无标题';
+      memo.content = content;
+      memo.quadrant = selectedQuadrant;
+      memo.dueDate = dueDate;
+      memo.updatedAt = new Date().toISOString();
+    }
+  } else {
+    data.memos.unshift({
+      id: genId(),
+      title: title || '无标题',
+      content,
+      quadrant: selectedQuadrant,
+      dueDate,
+      completed: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  saveData(data);
+  closeMemoModal();
+  renderMemos();
+  showToast('备忘录已保存 📝');
+}
+
+function deleteMemo(id) {
+  if (!confirm('确定删除这条备忘录？')) return;
+  data.memos = data.memos.filter(m => m.id !== id);
+  saveData(data);
+  renderMemos();
+}
+
+function renderMemos() {
+  const search = (document.getElementById('memoSearchInput')?.value || '').toLowerCase();
+  let memos = data.memos;
+  if (search) {
+    memos = memos.filter(m =>
+      (m.title || '').toLowerCase().includes(search) ||
+      (m.content || '').toLowerCase().includes(search)
+    );
+  }
+
+  // Filter by completed / pending
+  memos = memos.filter(m => memoStatus === 'done' ? m.completed : !m.completed);
+
+  const container = document.getElementById('memoListContainer');
+  const empty = document.getElementById('memoEmpty');
+
+  if (memos.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    empty.querySelector('p').textContent = memoStatus === 'done' ? '暂无已完成的备忘录' : (search ? '未找到匹配的备忘录' : '暂无备忘录，点击上方新建');
+    return;
+  }
+
+  empty.style.display = 'none';
+
+  const quadrants = [
+    { id: 'urgent-important', label: '重要紧急', cls: 'q-urgent-important' },
+    { id: 'not-urgent-important', label: '重要不紧急', cls: 'q-not-urgent-important' },
+    { id: 'urgent-not-important', label: '不重要紧急', cls: 'q-urgent-not-important' },
+    { id: 'not-urgent-not-important', label: '不重要不紧急', cls: 'q-not-urgent-not-important' },
+  ];
+
+  let html = '';
+  quadrants.forEach(q => {
+    const qMemos = memos.filter(m => (m.quadrant || 'not-urgent-not-important') === q.id);
+    if (qMemos.length === 0) return;
+    html += `<div class="quadrant-section"><span class="quadrant-section-title ${q.cls}">${q.label} (${qMemos.length})</span>`;
+    qMemos.forEach(m => {
+      const ddlText = m.dueDate ? ddlLabel(m.dueDate) : '';
+      const ddlCls = m.dueDate ? ddlClass(m.dueDate) : '';
+      const doneStyle = m.completed ? 'opacity:0.6;' : '';
+      html += `<div class="memo-card-item" style="${doneStyle}">
+        <div class="memo-checkbox ${m.completed ? 'done' : ''}" onclick="event.stopPropagation();toggleMemoComplete('${m.id}')">${m.completed ? '✓' : ''}</div>
+        <div style="flex:1;min-width:0;" onclick="openMemoModal('${m.id}')">
+          <div class="memo-card-item-title" style="${m.completed ? 'text-decoration:line-through;' : ''}">${escapeHtml(m.title)}</div>
+          ${m.content ? `<div class="memo-card-item-text">${escapeHtml(m.content)}</div>` : ''}
+          <div class="memo-card-item-footer">
+            ${ddlText ? `<span class="memo-card-item-ddl ${ddlCls}">${ddlText}</span>` : '<span></span>'}
+            <span style="font-size:11px;color:var(--text-secondary);">${formatDate(m.updatedAt || m.createdAt)}</span>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// ========== FINANCE ==========
+function setFinanceType(type) {
+  financeType = type;
+  document.getElementById('typeIncome').classList.toggle('active', type === 'income');
+  document.getElementById('typeExpense').classList.toggle('active', type === 'expense');
+  renderFinanceTags();
+}
+
+const incomeTags = ['工资', '奖金', '投资', '兼职', '其他'];
+const expenseTags = ['餐饮', '交通', '购物', '住房', '娱乐', '医疗', '教育', '其他'];
+
+function renderFinanceTags() {
+  const tags = financeType === 'income' ? incomeTags : expenseTags;
+  document.getElementById('financeTags').innerHTML = tags.map(t =>
+    `<button class="tag-option" onclick="this.classList.toggle('selected')">${t}</button>`
+  ).join('');
+}
+
+function addFinance() {
+  const amount = parseFloat(document.getElementById('financeAmount').value);
+  const note = document.getElementById('financeNote').value.trim();
+  if (!amount || amount <= 0) { showToast('请输入有效金额'); return; }
+  const selectedTags = [...document.querySelectorAll('#financeTags .tag-option.selected')].map(b => b.textContent);
+  data.finances.unshift({
+    id: genId(),
+    type: financeType,
+    amount,
+    note: note || selectedTags.join('、') || (financeType === 'income' ? '收入' : '支出'),
+    tags: selectedTags,
+    date: new Date().toISOString(),
+  });
+  if (data.finances.length > 200) data.finances = data.finances.slice(0, 200);
+  saveData(data);
+  document.getElementById('financeAmount').value = '';
+  document.getElementById('financeNote').value = '';
+  document.querySelectorAll('#financeTags .tag-option.selected').forEach(b => b.classList.remove('selected'));
+  renderFinance();
+  showToast('已记录 💰');
+}
+
+function deleteFinance(id) {
+  data.finances = data.finances.filter(f => f.id !== id);
+  saveData(data);
+  renderFinance();
+}
+
+function setFinanceFilter(filter) {
+  financeFilter = filter;
+  document.getElementById('finFilterAll').style.background = filter === 'all' ? 'var(--accent)' : '';
+  document.getElementById('finFilterAll').style.color = filter === 'all' ? '#fff' : '';
+  document.getElementById('finFilterIncome').style.background = filter === 'income' ? 'var(--accent)' : '';
+  document.getElementById('finFilterIncome').style.color = filter === 'income' ? '#fff' : '';
+  document.getElementById('finFilterExpense').style.background = filter === 'expense' ? 'var(--accent)' : '';
+  document.getElementById('finFilterExpense').style.color = filter === 'expense' ? '#fff' : '';
+  renderFinance();
+}
+
+function setFinanceDateFilter(filter) {
+  financeDateFilter = filter;
+  renderFinance();
+}
+
+function getFinanceDateRange(filter) {
+  const now = new Date();
+  if (filter === 'week') {
+    const day = now.getDay() || 7;
+    const start = new Date(now); start.setDate(now.getDate() - day + 1); start.setHours(0,0,0,0);
+    const end = new Date(now); end.setHours(23,59,59,999);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+  if (filter === 'month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+  if (filter === 'year') {
+    const start = new Date(now.getFullYear(), 0, 1);
+    const end = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+  return null;
+}
+
+function getFilteredFinances() {
+  const range = getFinanceDateRange(financeDateFilter);
+  let filtered = data.finances;
+  if (range) {
+    filtered = filtered.filter(f => f.date >= range.start && f.date <= range.end);
+  }
+  if (financeFilter !== 'all') {
+    filtered = filtered.filter(f => f.type === financeFilter);
+  }
+  return filtered;
+}
+
+function renderFinance() {
+  const filtered = getFilteredFinances();
+  const income = filtered.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0);
+  const expense = filtered.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  document.getElementById('monthIncome').textContent = '¥' + income.toFixed(2);
+  document.getElementById('monthExpense').textContent = '¥' + expense.toFixed(2);
+  const balance = income - expense;
+  const balEl = document.getElementById('monthBalance');
+  balEl.textContent = (balance >= 0 ? '¥' : '-¥') + Math.abs(balance).toFixed(2);
+  balEl.style.color = balance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  const list = document.getElementById('financeList');
+  const recent = filtered.slice(0, 20);
+  if (recent.length === 0) {
+    list.innerHTML = '<div class="empty-state"><p>暂无记录</p></div>';
+  } else {
+    list.innerHTML = recent.map(f => `
+      <li class="list-item">
+        <span style="font-size:18px">${f.type === 'income' ? '💰' : '💸'}</span>
+        <span class="list-item-text" style="flex:1;font-size:14px;">${escapeHtml(f.note)}</span>
+        <span style="font-weight:600;color:${f.type === 'income' ? 'var(--success)' : 'var(--danger)'}">${f.type === 'income' ? '+' : '-'}¥${f.amount.toFixed(2)}</span>
+        <span style="font-size:11px;color:var(--text-secondary)">${formatDate(f.date)}</span>
+        <button class="item-del" onclick="deleteFinance('${f.id}')">×</button>
+      </li>
+    `).join('');
+  }
+
+  renderFinanceTags();
+}
+
+// ========== INDUSTRY NEWS ==========
+const FALLBACK_NEWS = [
+  { title: 'AI招聘工具市场规模预计2026年突破50亿美元', source: 'HR科技', category: 'AI', time: '2小时前', url: '' },
+  { title: '电子雾化行业新国标实施在即，厂商加速产品合规化', source: '电子工程专辑', category: '电子雾化', time: '3小时前', url: '' },
+  { title: '苹果供应链最新报告：iPhone 17 Pro将采用2nm工艺芯片', source: '电子工程专辑', category: '电子制造', time: '4小时前', url: '' },
+  { title: '大模型推理成本下降90%，AI应用爆发拐点已至', source: '36氪', category: 'AI', time: '5小时前', url: '' },
+  { title: '电子烟行业出海加速，东南亚市场年增速超40%', source: '第一财经', category: '电子烟', time: '6小时前', url: '' },
+];
+
+async function refreshNews() {
+  document.getElementById('newsEmpty').style.display = 'none';
+  document.getElementById('newsList').innerHTML = '<div class="news-empty"><div class="news-empty-icon">⏳</div><p>正在联网获取行业动态...</p></div>';
+
+  let allNews = [];
+  const queries = [
+    { q: 'AI+人工智能+大模型', cat: 'AI' },
+    { q: '电子制造+半导体+芯片', cat: '电子制造' },
+    { q: '电子雾化', cat: '电子雾化' },
+    { q: '电子烟', cat: '电子烟' },
+    { q: '跨境物流+供应链+招聘', cat: '行业' },
+  ];
+
+  for (const q of queries) {
+    try {
+      const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q.q)}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans`;
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+      const resp = await fetch(apiUrl);
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json.items) {
+          json.items.slice(0, 6).forEach(item => {
+            const title = (item.title || '').replace(/<[^>]*>/g, '').trim();
+            const source = item.author || '行业资讯';
+            allNews.push({ title, source, category: q.cat, time: '刚刚', url: item.link || '', _ts: Date.now() / 1000 });
+          });
+        }
+      }
+    } catch(e) { /* skip failed query */ }
+  }
+
+  if (allNews.length === 0) {
+    allNews = [...FALLBACK_NEWS];
+  } else {
+    allNews.sort((a, b) => (b._ts || 0) - (a._ts || 0));
+    allNews = allNews.slice(0, 30);
+  }
+
+  data.cachedNews = allNews;
+  data.lastNewsFetch = new Date().toISOString();
+  saveData(data);
+  renderNews();
+  showToast('动态已刷新 📰');
+}
+
+function setNewsFilter(filter, el) {
+  newsFilter = filter;
+  document.querySelectorAll('#newsTags .tag-option').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  // If user picks a filter with no items, trigger a fresh fetch
+  const hasItem = !filter || filter === 'all' ||
+    (data.cachedNews || []).some(n => n.category === filter);
+  if (!hasItem) {
+    refreshNews();
+    return;
+  }
+  renderNews();
+}
+
+function renderNews() {
+  let news = data.cachedNews || [];
+  if (newsFilter !== 'all') {
+    news = news.filter(n => n.category === newsFilter);
+  }
+
+  const list = document.getElementById('newsList');
+  const empty = document.getElementById('newsEmpty');
+
+  if (news.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    list.innerHTML = news.map(n => `
+      <li class="news-item" ${n.url ? `onclick="window.open('${n.url}', '_blank')"` : ''}>
+        <div class="news-item-title">${escapeHtml(n.title)}</div>
+        <div class="news-item-meta">
+          <span class="news-item-source">${escapeHtml(n.source)}</span>
+          <span style="background:var(--accent-light);color:var(--accent);padding:1px 6px;border-radius:8px;font-size:10px;">${n.category}</span>
+          <span>${n.time}</span>
+        </div>
+      </li>
+    `).join('');
+  }
+}
+
+// ========== POMODORO ==========
+function formatPomoTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updatePomoDisplay() {
+  document.getElementById('pomoTimeText').textContent = formatPomoTime(pomoTimeLeft);
+  const total = pomoMode === 'focus' ? POMO_FOCUS : POMO_BREAK;
+  const progress = (total - pomoTimeLeft) / total;
+  const offset = RING_CIRCUMFERENCE * (1 - progress);
+  const ring = document.getElementById('pomoRingProgress');
+  ring.style.strokeDashoffset = offset;
+  ring.classList.toggle('break', pomoMode === 'break');
+
+  const phaseText = pomoMode === 'focus'
+    ? (pomoRunning ? '专注中...' : '准备开始专注')
+    : (pomoRunning ? '休息中...' : '准备休息');
+  document.getElementById('pomoPhaseText').textContent = phaseText;
+  document.getElementById('pomoPhaseBadge').textContent = pomoMode === 'focus' ? '专注模式' : '休息模式';
+  document.getElementById('pomoStartBtn').textContent = pomoRunning ? '⏸' : '▶';
+}
+
+function togglePomodoro() {
+  if (pomoRunning) {
+    clearInterval(pomoInterval);
+    pomoRunning = false;
+  } else {
+    pomoRunning = true;
+    pomoInterval = setInterval(() => {
+      pomoTimeLeft--;
+      if (pomoTimeLeft <= 0) {
+        playBeep();
+        if (pomoMode === 'focus') {
+          data.pomodoros.push({
+            id: genId(),
+            date: new Date().toISOString(),
+            duration: POMO_FOCUS / 60,
+            mode: 'focus'
+          });
+          saveData(data);
+          showToast('番茄完成！休息一下 🎉');
+          pomoMode = 'break';
+          pomoTimeLeft = POMO_BREAK;
+        } else {
+          showToast('休息结束，继续专注 💪');
+          pomoMode = 'focus';
+          pomoTimeLeft = POMO_FOCUS;
+        }
+      }
+      updatePomoDisplay();
+    }, 1000);
+  }
+  updatePomoDisplay();
+}
+
+function resetPomodoro() {
+  clearInterval(pomoInterval);
+  pomoRunning = false;
+  pomoMode = 'focus';
+  pomoTimeLeft = POMO_FOCUS;
+  updatePomoDisplay();
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const playTone = (freq, start, duration) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0, ctx.currentTime + start);
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + start);
+      osc.stop(ctx.currentTime + start + duration);
+    };
+    playTone(880, 0, 0.15);
+    playTone(880, 0.2, 0.15);
+    playTone(1100, 0.4, 0.2);
+  } catch(e) {}
+}
+
+function renderPomodoro() {
+  updatePomoDisplay();
+  const todayStr = getTodayStr();
+  const todayPomos = data.pomodoros.filter(p => p.date.startsWith(todayStr));
+  const todayCount = todayPomos.length;
+  const totalMin = todayPomos.reduce((s, p) => s + p.duration, 0);
+  document.getElementById('pomoTodayCount').textContent = todayCount;
+  document.getElementById('pomoTotalMin').textContent = totalMin;
+
+  const list = document.getElementById('pomoHistoryList');
+  const empty = document.getElementById('pomoHistoryEmpty');
+  if (todayPomos.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    list.innerHTML = todayPomos.slice(0, 10).map(p => `
+      <li class="list-item">
+        <span style="font-size:16px">🍅</span>
+        <span style="flex:1;font-size:14px;">专注 ${p.duration} 分钟</span>
+        <span style="font-size:11px;color:var(--text-secondary)">${formatDate(p.date)}</span>
+      </li>
+    `).join('');
+  }
+}
+
+// ========== DATA VISUALIZATION ==========
+function renderDataVis() {
+  // Pie chart: income vs expense this month
+  const monthRange = getMonthRange();
+  const monthFinances = data.finances.filter(f => f.date >= monthRange.start && f.date <= monthRange.end);
+  const income = monthFinances.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0);
+  const expense = monthFinances.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  const total = income + expense;
+
+  const pieSvg = document.getElementById('dashPieChart');
+  const legend = document.getElementById('dashPieLegend');
+
+  if (total === 0) {
+    pieSvg.innerHTML = `<circle cx="65" cy="65" r="50" fill="none" stroke="var(--border)" stroke-width="20"/>`;
+    legend.innerHTML = '<div style="color:var(--text-secondary);font-size:13px;">暂无本月收支数据</div>';
+  } else {
+    const incomePct = income / total;
+    const r = 50, cx = 65, cy = 65;
+    const circ = 2 * Math.PI * r;
+    const incomeDash = incomePct * circ;
+
+    const incomeColor = '#34d399';
+    const expenseColor = '#f87171';
+
+    pieSvg.innerHTML = `
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${incomeColor}" stroke-width="20"
+        stroke-dasharray="${incomeDash} ${circ - incomeDash}" stroke-dashoffset="${circ/4}" transform="rotate(-90 ${cx} ${cy})"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${expenseColor}" stroke-width="20"
+        stroke-dasharray="${circ - incomeDash} ${incomeDash}" stroke-dashoffset="${circ/4 - incomeDash}" transform="rotate(-90 ${cx} ${cy})"/>
+      <text x="${cx}" y="${cy-4}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">本月</text>
+      <text x="${cx}" y="${cy+12}" text-anchor="middle" fill="var(--text-secondary)" font-size="10">¥${total.toFixed(0)}</text>
+    `;
+
+    legend.innerHTML = `
+      <div class="dash-pie-legend-item">
+        <div class="dash-pie-legend-dot" style="background:${incomeColor}"></div>
+        <span class="dash-pie-legend-label">收入</span>
+        <span class="dash-pie-legend-value" style="color:var(--success)">¥${income.toFixed(2)}</span>
+      </div>
+      <div class="dash-pie-legend-item">
+        <div class="dash-pie-legend-dot" style="background:${expenseColor}"></div>
+        <span class="dash-pie-legend-label">支出</span>
+        <span class="dash-pie-legend-value" style="color:var(--danger)">¥${expense.toFixed(2)}</span>
+      </div>
+      <div class="dash-pie-legend-item">
+        <div class="dash-pie-legend-dot" style="background:var(--accent)"></div>
+        <span class="dash-pie-legend-label">结余</span>
+        <span class="dash-pie-legend-value">¥${(income-expense).toFixed(2)}</span>
+      </div>
+    `;
+  }
+
+  // Bar chart: fitness last 7 days
+  const barContainer = document.getElementById('dashBarChart');
+  const today = new Date();
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const dayRecords = data.fitness.records.filter(r => r.date === dateStr);
+    days.push({ dateStr, count: dayRecords.length, label: `${d.getMonth()+1}/${d.getDate()}` });
+  }
+
+  const maxVal = Math.max(...days.map(d => d.count), 1);
+  barContainer.innerHTML = days.map(d => {
+    const h = (d.count / maxVal) * 100;
+    return `
+      <div class="dash-bar-col">
+        <div class="dash-bar-num">${d.count}</div>
+        <div class="dash-bar-fill ${d.count > 0 ? 'done' : ''}" style="height:${Math.max(h, 3)}%;"></div>
+        <div class="dash-bar-label">${d.label}</div>
+      </div>
+    `;
+  }).join('');
+
+  // Weight trend chart (all records with weight)
+  const allWeightRecords = data.fitness.records
+    .filter(r => r.weight)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-14);
+  renderWeightChart('dashWeightChart', 'dashWeightStats', allWeightRecords, '#818cf8');
+
+  // Summary metrics
+  const totalWorkouts = data.fitness.records.length;
+  const totalPomos = data.pomodoros.length;
+  const balance = income - expense;
+  document.getElementById('dashMetricWorkouts').textContent = totalWorkouts;
+  document.getElementById('dashMetricPomos').textContent = totalPomos;
+  document.getElementById('dashMetricBalance').textContent = (balance >= 0 ? '¥' : '-¥') + Math.abs(balance).toFixed(0);
+
+  // Finance dashboard
+  renderDashFinance();
+}
+
+function renderDashFinance() {
+  const dashFinFilter = document.getElementById('dashFinDateFilter')?.value || 'month';
+  let range;
+  if (dashFinFilter === 'week') { range = getWeekRange(); }
+  else if (dashFinFilter === 'month') { range = getMonthRange(); }
+  else if (dashFinFilter === 'year') { range = getYearRange(); }
+
+  let filtered = data.finances;
+  if (range) {
+    filtered = filtered.filter(f => f.date >= range.start && f.date <= range.end);
+  }
+  const finIncome = filtered.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0);
+  const finExpense = filtered.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  const finBalance = finIncome - finExpense;
+
+  document.getElementById('dashFinIncome').textContent = '¥' + finIncome.toFixed(0);
+  document.getElementById('dashFinExpense').textContent = '¥' + finExpense.toFixed(0);
+  const balEl = document.getElementById('dashFinBalance');
+  balEl.textContent = (finBalance >= 0 ? '¥' : '-¥') + Math.abs(finBalance).toFixed(0);
+  balEl.style.color = finBalance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  // Category expense pie
+  const expList = filtered.filter(f => f.type === 'expense');
+  const catMap = {};
+  expList.forEach(f => { catMap[f.note] = (catMap[f.note] || 0) + f.amount; });
+  const cats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  const colors = ['#f87171','#fbbf24','#34d399','#60a5fa','#a78bfa','#f472b6','#fb923c','#94a3b8'];
+  const totalExp = cats.reduce((s, [, v]) => s + v, 0);
+
+  const pieSvg = document.getElementById('dashCategoryPie');
+  const catLegend = document.getElementById('dashCategoryLegend');
+
+  if (totalExp === 0) {
+    pieSvg.innerHTML = `<circle cx="65" cy="65" r="50" fill="none" stroke="var(--border)" stroke-width="20"/><text x="65" y="69" text-anchor="middle" fill="var(--text-secondary)" font-size="11">无支出</text>`;
+    catLegend.innerHTML = '';
+  } else {
+    const r = 50, cx = 65, cy = 65;
+    const circ = 2 * Math.PI * r;
+    let offset = circ / 4;
+    let slices = '';
+    cats.forEach(([, v], i) => {
+      const pct = v / totalExp;
+      const dashLen = pct * circ;
+      slices += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="20" stroke-dasharray="${dashLen} ${circ - dashLen}" stroke-dashoffset="${offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+      offset -= dashLen;
+    });
+    pieSvg.innerHTML = slices + `<text x="${cx}" y="${cy-4}" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600">支出</text><text x="${cx}" y="${cy+12}" text-anchor="middle" fill="var(--text-secondary)" font-size="10">¥${totalExp.toFixed(0)}</text>`;
+    catLegend.innerHTML = cats.slice(0, 6).map(([name, v], i) => `
+      <div class="dash-pie-legend-item">
+        <div class="dash-pie-legend-dot" style="background:${colors[i % colors.length]}"></div>
+        <span class="dash-pie-legend-label">${escapeHtml(name)}</span>
+        <span class="dash-pie-legend-value">¥${v.toFixed(0)}</span>
+      </div>
+    `).join('');
+  }
+
+  // Monthly trend (6 months)
+  const trendSvg = document.getElementById('dashMonthTrend');
+  const months = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const y = now.getFullYear();
+    const m = now.getMonth() - i;
+    const d = new Date(y, m, 1);
+    const start = new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+    const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59).toISOString();
+    const mf = data.finances.filter(f => f.date >= start && f.date <= end);
+    months.push({
+      label: (d.getMonth() + 1) + '月',
+      income: mf.filter(f => f.type === 'income').reduce((s, f) => s + f.amount, 0),
+      expense: mf.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0),
+    });
+  }
+  const allVals = months.flatMap(m => [m.income, m.expense]);
+  const maxV = Math.max(...allVals, 1);
+  const w = 340, h = 100, padL = 5, padR = 10, padT = 10, padB = 20;
+
+  let lines = '';
+  // Income line (green)
+  const incPts = months.map((m, i) => {
+    const x = padL + (i / (months.length - 1)) * (w - padL - padR);
+    const y = h - padB - (m.income / maxV) * (h - padT - padB);
+    return `${x},${y}`;
+  });
+  lines += `<polyline points="${incPts.join(' ')}" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round"/>`;
+
+  // Expense line (red)
+  const expPts = months.map((m, i) => {
+    const x = padL + (i / (months.length - 1)) * (w - padL - padR);
+    const y = h - padB - (m.expense / maxV) * (h - padT - padB);
+    return `${x},${y}`;
+  });
+  lines += `<polyline points="${expPts.join(' ')}" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-dasharray="4,3"/>`;
+
+  // Month labels
+  let labels = months.map((m, i) => {
+    const x = padL + (i / (months.length - 1)) * (w - padL - padR);
+    return `<text x="${x}" y="${h - 4}" text-anchor="middle" fill="var(--text-secondary)" font-size="10">${m.label}</text>`;
+  }).join('');
+
+  trendSvg.innerHTML = lines + labels;
+}
+
+function setDashFinDateFilter(val) {
+  renderDashFinance();
+}
+
+// ========== PULL TO REFRESH ==========
+let ptrStartY = 0;
+let ptrCurrentY = 0;
+let ptrPulling = false;
+const PTR_THRESHOLD = 70;
+
+document.addEventListener('touchstart', (e) => {
+  if (window.scrollY <= 0) {
+    ptrStartY = e.touches[0].clientY;
+    ptrPulling = true;
+  } else {
+    ptrPulling = false;
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', (e) => {
+  if (!ptrPulling) return;
+  ptrCurrentY = e.touches[0].clientY;
+  const diff = ptrCurrentY - ptrStartY;
+  if (diff > 0 && window.scrollY <= 0) {
+    e.preventDefault();
+    const indicator = document.getElementById('ptrIndicator');
+    if (diff > 10) {
+      indicator.classList.add('visible');
+    }
+    const progress = Math.min(diff / PTR_THRESHOLD, 1);
+    indicator.style.opacity = progress;
+  }
+}, { passive: false });
+
+document.addEventListener('touchend', () => {
+  if (!ptrPulling) return;
+  ptrPulling = false;
+  const indicator = document.getElementById('ptrIndicator');
+  const diff = ptrCurrentY - ptrStartY;
+
+  if (diff > PTR_THRESHOLD) {
+    indicator.classList.add('refreshing');
+    renderAll();
+    setTimeout(() => {
+      indicator.classList.remove('visible', 'refreshing');
+      indicator.style.opacity = '';
+      showToast('已刷新 ✅');
+    }, 1000);
+  } else {
+    indicator.classList.remove('visible');
+    indicator.style.opacity = '';
+  }
+  ptrStartY = 0;
+  ptrCurrentY = 0;
+}, { passive: true });
+
+// ========== INIT ==========
+function renderAll() {
+  renderDashboard();
+  renderFitness();
+  renderMemos();
+  renderFinance();
+  renderNews();
+  if (currentTab === 'pomodoro') renderPomodoro();
+  if (currentTab === 'datavis') renderDataVis();
+}
+
+async function init() {
+  // Force unregister old SW to prevent cache lock
+  if ('serviceWorker' in navigator) {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    for (const r of regs) { await r.unregister(); }
+    // Re-register with updated SW
+    try { navigator.serviceWorker.register('/sw.js'); } catch(e) {}
+  }
+
+  // ?reset=1 — clear all data for a fresh start
+  if (location.search.includes('reset=1')) {
+    await clearAllData();
+    data = getDefaultData();
+    saveData(data);
+  } else {
+    data = await loadData();
+  }
+
+  loadNavOrder();
+  renderBottomNav();
+  updateHeader();
+  renderAll();
+  switchTab('dashboard');
+  setInterval(updateHeader, 60000);
+
+  // Auto-fetch news if cache is stale
+  const lastFetch = data.lastNewsFetch;
+  const now = new Date();
+  if (!lastFetch || (now - new Date(lastFetch)) > 3600000) {
+    // Use fallback data immediately, try fetch in background
+    if (data.cachedNews.length === 0) {
+      data.cachedNews = [...FALLBACK_NEWS];
+      saveData(data);
+      renderNews();
+    }
+    // Try real fetch in background
+    refreshNews().catch(() => {});
+  } else {
+    renderNews();
+  }
+}
+
+// Splash screen
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const splash = document.getElementById('splashScreen');
+    if (splash) {
+      splash.style.transition = 'opacity 0.5s ease';
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 500);
+    }
+  }, 2500);
+});
+
+init();
+</script>
+</body>
+</html>
