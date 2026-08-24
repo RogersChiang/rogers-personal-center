@@ -268,6 +268,108 @@ body {
 }
 .tag-option.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
 
+/* ===== English Corner ===== */
+.eng-material-banner {
+  background: linear-gradient(135deg, #1e3a8a 0%, #312e81 50%, #0f3460 100%);
+  border-radius: var(--radius);
+  padding: 18px;
+  color: #fff;
+  margin-bottom: 12px;
+}
+.eng-banner-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.18);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.eng-banner-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.eng-banner-sub { font-size: 12px; opacity: .8; }
+.eng-sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.eng-sentence {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+.eng-sentence-text { flex: 1; font-size: 14px; line-height: 1.5; }
+.eng-play-btn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s;
+}
+.eng-play-btn:active { transform: scale(.9); }
+.eng-play-btn.playing { background: var(--success); }
+.eng-rec-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.eng-rec-btn.recording {
+  animation: engPulse 1.2s infinite;
+  background: #dc2626;
+}
+@keyframes engPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); }
+  50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+}
+.eng-vocab-item {
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+.eng-vocab-word { font-size: 15px; font-weight: 700; color: var(--accent); }
+.eng-vocab-ipa { font-size: 12px; color: var(--text-secondary); margin-left: 6px; }
+.eng-vocab-meaning { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.eng-tip-box {
+  background: rgba(251,191,36,.1);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.eng-method-steps {
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
+}
+.eng-method-steps li {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.eng-method-steps li:last-child { border-bottom: none; }
+.eng-method-steps li span { color: var(--accent); font-weight: 700; margin-right: 6px; }
+
 /* Generic list */
 .item-list { list-style: none; }
 .list-item {
@@ -370,14 +472,14 @@ body {
   align-items: center;
   gap: 2px;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 4px 3px;
   border: none;
   background: transparent;
   font-family: inherit;
   transition: color .2s;
   color: var(--text-secondary);
   flex-shrink: 0;
-  min-width: 48px;
+  min-width: 42px;
 }
 .nav-item.active { color: var(--accent); }
 .nav-icon { font-size: 20px; }
@@ -1329,6 +1431,11 @@ input[type="date"].input {
       </div>
     </div>
   </div>
+
+  <!-- English Corner -->
+  <div class="panel" id="panel-english">
+    <div id="englishContainer"></div>
+  </div>
 </div>
 
 <!-- Bottom Nav -->
@@ -1360,6 +1467,10 @@ input[type="date"].input {
   <button class="nav-item" data-tab="news" onclick="switchTab('news')">
     <span class="nav-icon">📰</span>
     <span class="nav-label">动态</span>
+  </button>
+  <button class="nav-item" data-tab="english" onclick="switchTab('english')">
+    <span class="nav-icon">🇬🇧</span>
+    <span class="nav-label">英语角</span>
   </button>
 </nav>
 
@@ -1477,6 +1588,7 @@ function getDefaultData() {
     lastNewsFetch: null,
     cachedNews: [],
     pomodoros: [],
+    english: { streak: 0, lastDate: '', records: [], vocabSaved: [] },
   };
 }
 
@@ -1596,6 +1708,10 @@ async function loadData() {
     if (!merged.fitness || !merged.fitness.records) {
       merged.fitness = { records: [] };
     }
+    // Ensure english exists
+    if (!merged.english || !Array.isArray(merged.english.records)) {
+      merged.english = { streak: 0, lastDate: '', records: [], vocabSaved: [] };
+    }
     // Migrate old data: remove tasks, achievements, weights, workouts
     delete merged.tasks;
     delete merged.achievements;
@@ -1611,6 +1727,9 @@ async function loadData() {
     const merged = Object.assign(defaults, parsed);
     if (!merged.fitness || !merged.fitness.records) {
       merged.fitness = { records: [] };
+    }
+    if (!merged.english || !Array.isArray(merged.english.records)) {
+      merged.english = { streak: 0, lastDate: '', records: [], vocabSaved: [] };
     }
     delete merged.tasks;
     delete merged.achievements;
@@ -1650,7 +1769,7 @@ let editingMemoId = null;
 let selectedQuadrant = 'not-urgent-important';
 let memoStatus = 'pending';
 let fitnessTab = 'me';
-let navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news'];
+let navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news','english'];
 
 // Pomodoro state
 const POMO_FOCUS = 25 * 60;
@@ -1670,6 +1789,7 @@ const NAV_DEFS = [
   { id: 'pomodoro', icon: '⏱️', label: '番茄' },
   { id: 'datavis', icon: '📊', label: '数据' },
   { id: 'news', icon: '📰', label: '动态' },
+  { id: 'english', icon: '🇬🇧', label: '英语角' },
 ];
 
 // ========== UTILS ==========
@@ -1882,7 +2002,7 @@ function moveNavItem(index, dir) {
 }
 
 function resetNavOrder() {
-  navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news'];
+  navOrder = ['dashboard','fitness','memo','finance','pomodoro','datavis','news','english'];
   saveNavOrder();
   renderNavCustomList();
   renderBottomNav();
@@ -1907,6 +2027,7 @@ function switchTab(tab) {
   else if (tab === 'news') renderNews();
   else if (tab === 'pomodoro') renderPomodoro();
   else if (tab === 'datavis') renderDataVis();
+  else if (tab === 'english') renderEnglish();
 }
 
 // ========== DASHBOARD ==========
@@ -2944,6 +3065,539 @@ function setDashFinDateFilter(val) {
   renderDashFinance();
 }
 
+// ========== ENGLISH CORNER ==========
+const ENGLISH_MATERIALS = [
+  {
+    id: 'bbc-6min-greed', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'The psychology of greed', titleZh: '贪婪背后的心理',
+    intro: '我们为什么会贪婪？金钱与大脑如何互相影响。',
+    sentences: [
+      "Greed is a powerful emotion that drives many of our decisions.",
+      "Psychologists say it is closely linked to our sense of security.",
+      "When we feel uncertain, we often want more than we actually need.",
+      "Money can trigger the same reward centres in the brain as food.",
+      "The problem is that the feeling never seems to last very long.",
+      "Understanding this loop is the first step towards breaking it.",
+      "Experts suggest that gratitude can be a simple and effective cure.",
+    ],
+    vocab: [
+      { word: 'greed', ipa: '/ɡriːd/', meaning: 'n. 贪婪；贪心' },
+      { word: 'trigger', ipa: '/ˈtrɪɡə(r)/', meaning: 'v. 触发；引发' },
+      { word: 'reward', ipa: '/rɪˈwɔːd/', meaning: 'n. 奖励；回报' },
+      { word: 'gratitude', ipa: '/ˈɡrætɪtjuːd/', meaning: 'n. 感激；感恩' },
+    ],
+    tip: '英音中 "gratitude" 的 t 常发成清晰的 /t/，不要像美音那样读成 /d/。',
+  },
+  {
+    id: 'bbc-6min-procrastinate', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'Why do we procrastinate?', titleZh: '我们为什么拖延？',
+    intro: '拖延不是懒惰，而是情绪调节出了问题。',
+    sentences: [
+      "Procrastination is not simply a problem of being lazy.",
+      "Researchers say it is actually a way of managing our emotions.",
+      "We avoid a task because it makes us feel anxious or bored.",
+      "In the short term, delaying feels like a great relief.",
+      "But the relief is temporary, and the stress soon returns.",
+      "Breaking a task into small steps makes it easier to begin.",
+      "The hardest part is usually just getting started.",
+    ],
+    vocab: [
+      { word: 'procrastinate', ipa: '/prəˈkræstɪneɪt/', meaning: 'v. 拖延；耽搁' },
+      { word: 'anxious', ipa: '/ˈæŋkʃəs/', meaning: 'adj. 焦虑的；担忧的' },
+      { word: 'temporary', ipa: '/ˈtemprəri/', meaning: 'adj. 暂时的；临时的' },
+    ],
+    tip: '英音 "procrastinate" 重音在第二音节 -cras-，读 /kræs/，注意元音饱满。',
+  },
+  {
+    id: 'bbc-6min-boredom', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'The benefits of boredom', titleZh: '无聊的好处',
+    intro: '无聊其实是创造力的温床。',
+    sentences: [
+      "Many people try hard to avoid feeling bored at all times.",
+      "But scientists say boredom can actually be good for us.",
+      "When our minds wander, they often come up with new ideas.",
+      "Being constantly busy stops this creative process from happening.",
+      "Next time you feel bored, try not to reach for your phone.",
+      "Give your brain a little space to think and imagine.",
+      "You might be surprised by what it produces.",
+    ],
+    vocab: [
+      { word: 'boredom', ipa: '/ˈbɔːdəm/', meaning: 'n. 无聊；厌倦' },
+      { word: 'wander', ipa: '/ˈwɒndə(r)/', meaning: 'v. 走神；漫游' },
+      { word: 'creative', ipa: '/kriˈeɪtɪv/', meaning: 'adj. 有创造力的' },
+    ],
+    tip: '英音 "boredom" 中的 o 读长音 /ɔː/，类似 "more" 的元音。',
+  },
+  {
+    id: 'bbc-6min-motivation', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'How to stay motivated', titleZh: '如何保持动力',
+    intro: '动力不是等来的，而是做出来的。',
+    sentences: [
+      "Staying motivated is a challenge for almost everyone.",
+      "The secret is not waiting until you feel ready to start.",
+      "Action often comes first, and motivation follows after.",
+      "Small wins give us the energy to keep moving forward.",
+      "It also helps to connect your goal to a deeper purpose.",
+      "When progress feels slow, focus on how far you have come.",
+      "Remember why you started in the first place.",
+    ],
+    vocab: [
+      { word: 'motivated', ipa: '/ˈməʊtɪveɪtɪd/', meaning: 'adj. 有动力的' },
+      { word: 'purpose', ipa: '/ˈpɜːpəs/', meaning: 'n. 目的；意图' },
+      { word: 'progress', ipa: '/ˈprəʊɡres/', meaning: 'n. 进步；进展' },
+    ],
+    tip: '英音 "motivated" 首音节读 /məʊ/，双元音要发完整，不要吞音。',
+  },
+  {
+    id: 'bbc-6min-music', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'The power of music', titleZh: '音乐的力量',
+    intro: '音乐如何影响我们的情绪和记忆。',
+    sentences: [
+      "Music has a powerful effect on the human brain.",
+      "A familiar song can bring back strong memories instantly.",
+      "Researchers say music can even reduce physical pain.",
+      "Listening together also helps people feel more connected.",
+      "The rhythm of music can change the speed of our heartbeat.",
+      "That is why athletes often listen before a big event.",
+      "Music truly is a universal language.",
+    ],
+    vocab: [
+      { word: 'familiar', ipa: '/fəˈmɪliə(r)/', meaning: 'adj. 熟悉的' },
+      { word: 'rhythm', ipa: '/ˈrɪðəm/', meaning: 'n. 节奏；韵律' },
+      { word: 'universal', ipa: '/ˌjuːnɪˈvɜːsl/', meaning: 'adj. 普遍的；通用的' },
+    ],
+    tip: '英音 "rhythm" 只有两个音节 /ˈrɪðəm/，th 发浊音 /ð/，注意不要多加音节。',
+  },
+  {
+    id: 'bbc-6min-laughter', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'Why laughter is the best medicine', titleZh: '笑为什么是最好的良药',
+    intro: '开怀大笑对身心都有益处。',
+    sentences: [
+      "They say laughter is the best medicine, and science agrees.",
+      "Laughing releases chemicals that make us feel happy.",
+      "It also lowers the level of stress in our bodies.",
+      "People who laugh often tend to build stronger friendships.",
+      "Even a fake smile can start to improve your mood.",
+      "So find more reasons to laugh every single day.",
+      "Your body and mind will thank you for it.",
+    ],
+    vocab: [
+      { word: 'medicine', ipa: '/ˈmedsn/', meaning: 'n. 药；医学' },
+      { word: 'release', ipa: '/rɪˈliːs/', meaning: 'v. 释放' },
+      { word: 'mood', ipa: '/muːd/', meaning: 'n. 心情；情绪' },
+    ],
+    tip: '英音 "medicine" 通常读两个音节 /ˈmedsn/，中间的 i 弱化或省略。',
+  },
+  {
+    id: 'bbc-6min-ai', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'The rise of artificial intelligence', titleZh: '人工智能的崛起',
+    intro: 'AI 正在如何改变我们的工作与生活。',
+    sentences: [
+      "Artificial intelligence is changing the world at great speed.",
+      "Machines can now write, translate and even create art.",
+      "This brings both exciting opportunities and real concerns.",
+      "Many workers worry that their jobs might disappear.",
+      "Others believe AI will simply make our work more efficient.",
+      "The key is learning to work alongside these new tools.",
+      "Adaptability will be one of the most valuable skills.",
+    ],
+    vocab: [
+      { word: 'artificial', ipa: '/ˌɑːtɪˈfɪʃl/', meaning: 'adj. 人工的' },
+      { word: 'efficient', ipa: '/ɪˈfɪʃnt/', meaning: 'adj. 高效的' },
+      { word: 'adaptability', ipa: '/əˌdæptəˈbɪləti/', meaning: 'n. 适应能力' },
+    ],
+    tip: '英音 "artificial" 的 ar 读长音 /ɑː/，如 "art" 的元音，不是美音 /ɑːr/ 的卷舌。',
+  },
+  {
+    id: 'bbc-6min-confidence', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'How to be more confident', titleZh: '如何变得更自信',
+    intro: '自信是可以后天培养的能力。',
+    sentences: [
+      "Confidence is not something you are simply born with.",
+      "It is a skill that can be developed through practice.",
+      "One useful trick is to prepare well before any challenge.",
+      "Our body language also affects how confident we feel.",
+      "Standing tall can actually make you think more clearly.",
+      "Start with small challenges and celebrate every success.",
+      "Over time, your confidence will naturally grow.",
+    ],
+    vocab: [
+      { word: 'confidence', ipa: '/ˈkɒnfɪdəns/', meaning: 'n. 自信；信心' },
+      { word: 'challenge', ipa: '/ˈtʃælɪndʒ/', meaning: 'n. 挑战' },
+      { word: 'celebrate', ipa: '/ˈselɪbreɪt/', meaning: 'v. 庆祝' },
+    ],
+    tip: '英音 "confidence" 首音节读 /ˈkɒn/，o 发短音 /ɒ/，不是美音 /ɑː/。',
+  },
+  {
+    id: 'bbc-6min-sleep', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'The science of sleep', titleZh: '睡眠的科学',
+    intro: '为什么优质睡眠比你想的更重要。',
+    sentences: [
+      "Sleep is essential for our physical and mental health.",
+      "During deep sleep, the brain clears out harmful waste.",
+      "Lack of sleep affects our memory and our mood.",
+      "Most adults need between seven and nine hours a night.",
+      "Looking at screens late at night can make sleep harder.",
+      "A regular routine helps your body know when to rest.",
+      "Treat sleep as seriously as you treat your diet.",
+    ],
+    vocab: [
+      { word: 'essential', ipa: '/ɪˈsenʃl/', meaning: 'adj. 必不可少的' },
+      { word: 'routine', ipa: '/ruːˈtiːn/', meaning: 'n. 常规；惯例' },
+      { word: 'diet', ipa: '/ˈdaɪət/', meaning: 'n. 饮食' },
+    ],
+    tip: '英音 "routine" 重音在第二音节 /tiːn/，不是美音常把重音放前面。',
+  },
+  {
+    id: 'bbc-6min-technology-lazy', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'Is technology making us lazy?', titleZh: '科技让我们变懒了吗？',
+    intro: '便捷的科技是否正在削弱我们的能力。',
+    sentences: [
+      "Technology has made many everyday tasks much easier.",
+      "We can order food, book travel and shop without moving.",
+      "But some experts worry we are becoming too dependent.",
+      "Our memory may suffer when we always search online.",
+      "Convenience is wonderful, but balance is important.",
+      "Try to use technology as a tool, not as a replacement.",
+      "Keep your mind and body active whenever you can.",
+    ],
+    vocab: [
+      { word: 'dependent', ipa: '/dɪˈpendənt/', meaning: 'adj. 依赖的' },
+      { word: 'convenience', ipa: '/kənˈviːniəns/', meaning: 'n. 便利；方便' },
+      { word: 'replacement', ipa: '/rɪˈpleɪsmənt/', meaning: 'n. 替代品' },
+    ],
+    tip: '英音 "convenience" 重音在第二音节 /viːn/，ie 发长音 /iː/。',
+  },
+  {
+    id: 'bbc-6min-friendship', source: 'BBC Learning English · 6 Minute English', level: 'B1', title: 'The importance of friendship', titleZh: '友谊的重要性',
+    intro: '为什么朋友对我们的健康如此重要。',
+    sentences: [
+      "Good friendships are vital for our health and happiness.",
+      "Studies show that lonely people get sick more often.",
+      "Friends give us support during difficult times.",
+      "They also help us celebrate the good moments in life.",
+      "Even a short conversation can lift our spirits.",
+      "Making time for friends is never a waste of time.",
+      "Strong relationships are the foundation of a good life.",
+    ],
+    vocab: [
+      { word: 'vital', ipa: '/ˈvaɪtl/', meaning: 'adj. 至关重要的' },
+      { word: 'support', ipa: '/səˈpɔːt/', meaning: 'n. 支持' },
+      { word: 'foundation', ipa: '/faʊnˈdeɪʃn/', meaning: 'n. 基础；根基' },
+    ],
+    tip: '英音 "support" 的 or 读长音 /ɔː/，如 "port" 的元音。',
+  },
+  {
+    id: 'bbc-6min-dreams', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'Why do we dream?', titleZh: '我们为什么会做梦？',
+    intro: '科学家对梦的解释与猜想。',
+    sentences: [
+      "We spend about six years of our lives dreaming.",
+      "Yet scientists still do not fully understand why.",
+      "One theory says dreams help us process our emotions.",
+      "Another suggests they help us solve problems while we sleep.",
+      "Some dreams feel incredibly real and vivid.",
+      "Others fade from memory within a few minutes.",
+      "The mystery of dreams continues to fascinate researchers.",
+    ],
+    vocab: [
+      { word: 'theory', ipa: '/ˈθɪəri/', meaning: 'n. 理论' },
+      { word: 'process', ipa: '/ˈprəʊses/', meaning: 'v. 处理；加工' },
+      { word: 'fascinate', ipa: '/ˈfæsɪneɪt/', meaning: 'v. 使着迷' },
+    ],
+    tip: '英音 "theory" 的 th 发清音 /θ/，舌尖轻触上齿，不要发成 /s/ 或 /f/。',
+  },
+  {
+    id: 'bbc-6min-future-work', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'The future of work', titleZh: '未来工作形态',
+    intro: '远程办公与自动化的未来趋势。',
+    sentences: [
+      "The way we work is changing faster than ever before.",
+      "Remote working has become normal for millions of people.",
+      "Automation is taking over many repetitive tasks.",
+      "This means workers need to keep learning new skills.",
+      "Soft skills like communication are becoming more valuable.",
+      "Flexibility will be a key feature of future jobs.",
+      "The best workers will be those who can adapt quickly.",
+    ],
+    vocab: [
+      { word: 'automation', ipa: '/ˌɔːtəˈmeɪʃn/', meaning: 'n. 自动化' },
+      { word: 'repetitive', ipa: '/rɪˈpetətɪv/', meaning: 'adj. 重复的' },
+      { word: 'flexibility', ipa: '/ˌfleksəˈbɪləti/', meaning: 'n. 灵活性' },
+    ],
+    tip: '英音 "automation" 首音节 au 读长音 /ɔː/，重音在第三音节 /meɪ/。',
+  },
+  {
+    id: 'bbc-6min-climate', source: 'BBC Learning English · 6 Minute English', level: 'B2', title: 'Climate change and you', titleZh: '气候变化与你',
+    intro: '每个人都能为环境做出的小改变。',
+    sentences: [
+      "Climate change is the biggest challenge of our time.",
+      "The science is clear: the planet is getting warmer.",
+      "This is caused mainly by human activity.",
+      "Small changes in our daily habits can make a difference.",
+      "Using less energy and wasting less food helps a lot.",
+      "Governments and businesses also need to take action.",
+      "We all share one planet, and we all play a part.",
+    ],
+    vocab: [
+      { word: 'climate', ipa: '/ˈklaɪmət/', meaning: 'n. 气候' },
+      { word: 'activity', ipa: '/ækˈtɪvəti/', meaning: 'n. 活动' },
+      { word: 'environment', ipa: '/ɪnˈvaɪrənmənt/', meaning: 'n. 环境' },
+    ],
+    tip: '英音 "climate" 首音节读 /klaɪ/，双元音 /aɪ/ 要发清楚。',
+  },
+];
+
+function getDailyEnglishMaterial() {
+  const today = getTodayStr();
+  let hash = 0;
+  for (let i = 0; i < today.length; i++) {
+    hash = (hash * 31 + today.charCodeAt(i)) >>> 0;
+  }
+  return ENGLISH_MATERIALS[hash % ENGLISH_MATERIALS.length];
+}
+
+function getEnglishToday() {
+  const today = getTodayStr();
+  let rec = data.english.records.find(r => r.date === today);
+  if (!rec) {
+    const mat = getDailyEnglishMaterial();
+    rec = { date: today, materialId: mat.id, listeningDone: false, shadowingCount: 0, shadowingDone: false };
+    data.english.records.push(rec);
+    saveData(data);
+  }
+  return rec;
+}
+
+function updateEnglishStreak() {
+  const today = getTodayStr();
+  const rec = getEnglishToday();
+  if (rec.listeningDone && rec.shadowingDone) {
+    if (data.english.lastDate !== today) {
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+      const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+      data.english.streak = (data.english.lastDate === yStr) ? data.english.streak + 1 : 1;
+      data.english.lastDate = today;
+    }
+  } else {
+    data.english.lastDate = today;
+  }
+  saveData(data);
+}
+
+// ---- TTS (英音) ----
+let englishVoice = null;
+function initEnglishVoice() {
+  const voices = speechSynthesis.getVoices();
+  englishVoice = voices.find(v => v.lang === 'en-GB' && /British|UK|Daniel|Kate|Serena|Libby|Ryan/i.test(v.name))
+    || voices.find(v => v.lang === 'en-GB')
+    || null;
+}
+if ('speechSynthesis' in window) {
+  speechSynthesis.onvoiceschanged = initEnglishVoice;
+  initEnglishVoice();
+}
+
+function engSpeak(text, rate, onEnd) {
+  if (!('speechSynthesis' in window)) { showToast('此设备不支持语音播放'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB';
+  if (englishVoice) u.voice = englishVoice;
+  u.rate = rate || 0.85;
+  u.pitch = 1;
+  if (onEnd) u.onend = onEnd;
+  speechSynthesis.speak(u);
+}
+
+function engStopSpeak() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// ---- 录音 ----
+let engMediaRecorder = null;
+let engAudioChunks = [];
+let engRecordingIdx = -1;
+let engRecordedUrl = null;
+
+async function engStartRecord(idx) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('此设备不支持录音');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    engAudioChunks = [];
+    engMediaRecorder = new MediaRecorder(stream);
+    engRecordingIdx = idx;
+    engMediaRecorder.ondataavailable = e => { if (e.data.size > 0) engAudioChunks.push(e.data); };
+    engMediaRecorder.onstop = () => {
+      const blob = new Blob(engAudioChunks, { type: 'audio/webm' });
+      if (engRecordedUrl) URL.revokeObjectURL(engRecordedUrl);
+      engRecordedUrl = URL.createObjectURL(blob);
+      stream.getTracks().forEach(t => t.stop());
+      renderEnglish();
+      showToast('录音完成，点击 ▶ 回放');
+    };
+    engMediaRecorder.start();
+    renderEnglish();
+    showToast('🔴 录音中…再次点击停止');
+  } catch(e) {
+    showToast('无法访问麦克风，请检查权限');
+  }
+}
+
+function engStopRecord() {
+  if (engMediaRecorder && engMediaRecorder.state !== 'inactive') {
+    engMediaRecorder.stop();
+    engMediaRecorder = null;
+  }
+}
+
+function engPlayRecorded() {
+  if (!engRecordedUrl) { showToast('请先录音'); return; }
+  const audio = new Audio(engRecordedUrl);
+  audio.play().catch(() => showToast('播放失败'));
+}
+
+// ---- 渲染 ----
+function renderEnglish() {
+  const container = document.getElementById('englishContainer');
+  const mat = getDailyEnglishMaterial();
+  const rec = getEnglishToday();
+  const streak = data.english.streak;
+
+  const listeningOk = rec.listeningDone;
+  const shadowingOk = rec.shadowingDone;
+
+  container.innerHTML = `
+    <div class="eng-material-banner">
+      <span class="eng-banner-tag">${mat.source} · ${mat.level}</span>
+      <div class="eng-banner-title">${mat.title}</div>
+      <div class="eng-banner-sub">${mat.titleZh} · ${mat.intro}</div>
+    </div>
+
+    <div class="stats-row" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="stat-card">
+        <div class="stat-value stat-warning">${streak}</div>
+        <div class="stat-label">🔥 连续打卡</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value ${listeningOk ? 'stat-success' : ''}">${listeningOk ? '✓' : '—'}</div>
+        <div class="stat-label">🎧 听力</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value ${shadowingOk ? 'stat-success' : ''}">${shadowingOk ? '✓' : '—'}</div>
+        <div class="stat-label">🗣️ 跟读</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🎧 听力训练（精听）</span>
+        <button class="btn btn-sm ${listeningOk ? 'btn-success' : 'btn-primary'}" onclick="engMarkListening()">${listeningOk ? '✓ 已完成' : '完成打卡'}</button>
+      </div>
+      <div class="eng-method-steps">
+        <li><span>①</span>盲听全文，抓取主旨大意</li>
+        <li><span>②</span>逐句精听，可反复播放</li>
+        <li><span>③</span>对照原文，核对细节</li>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:10px;" onclick="engPlayFull()">▶ 播放全文（英音）</button>
+      <button class="btn btn-outline" style="width:100%;margin-bottom:12px;" onclick="engToggleText()">📄 显示 / 隐藏原文</button>
+      <div id="engTextArea" style="display:none;">
+        <div class="eng-sec-title">逐句精听</div>
+        ${mat.sentences.map((s, i) => `
+          <div class="eng-sentence">
+            <button class="eng-play-btn" id="eng-sent-btn-${i}" onclick="engPlaySentence(${i})">▶</button>
+            <span class="eng-sentence-text">${s}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🗣️ 口语训练（影子跟读）</span>
+        <button class="btn btn-sm ${shadowingOk ? 'btn-success' : 'btn-primary'}" onclick="engMarkShadowing()">${shadowingOk ? '✓ 已完成' : '完成打卡'}</button>
+      </div>
+      <div class="eng-tip-box">
+        <strong>影子跟读法（Shadowing）：</strong>边听示范音，边像影子一样紧随其后模仿语音语调，重点抓英音的连读、弱读与节奏。
+      </div>
+      <div class="eng-sec-title">跟读练习（${rec.shadowingCount} 次）</div>
+      ${mat.sentences.map((s, i) => `
+        <div class="eng-sentence">
+          <button class="eng-play-btn" onclick="engSpeakSentence(${i}, 0.75)">▶</button>
+          <span class="eng-sentence-text">${s}</span>
+          <button class="eng-rec-btn ${engRecordingIdx === i ? 'recording' : ''}" id="eng-rec-btn-${i}" onclick="engToggleRecord(${i})">${engRecordingIdx === i ? '■' : '🎙️'}</button>
+        </div>
+      `).join('')}
+      ${engRecordedUrl ? `<div style="margin-top:10px;">
+        <button class="btn btn-outline btn-sm" onclick="engPlayRecorded()">▶ 回放我的录音</button>
+        <button class="btn btn-outline btn-sm" onclick="engSpeakSentence(0, 0.7)" style="margin-left:6px;">🔊 对比示范</button>
+      </div>` : ''}
+      <div style="margin-top:12px;">
+        <div class="eng-sec-title">💡 今日英音技巧</div>
+        <div class="eng-tip-box" style="border-color:var(--accent);background:rgba(129,140,248,.08);">${mat.tip}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📖 核心词汇</span></div>
+      ${mat.vocab.map(v => `
+        <div class="eng-vocab-item">
+          <div>
+            <span class="eng-vocab-word">${v.word}</span>
+            <span class="eng-vocab-ipa">${v.ipa}</span>
+            <button class="btn btn-outline btn-sm" style="float:right;" onclick="engSpeak('${v.word}', 0.7)">🔊</button>
+          </div>
+          <div class="eng-vocab-meaning">${v.meaning}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+let engTextVisible = false;
+function engToggleText() {
+  engTextVisible = !engTextVisible;
+  const area = document.getElementById('engTextArea');
+  if (area) area.style.display = engTextVisible ? 'block' : 'none';
+}
+
+function engPlayFull() {
+  const mat = getDailyEnglishMaterial();
+  const full = mat.sentences.join(' ');
+  engSpeak(full, 0.85);
+}
+
+function engPlaySentence(i) {
+  const mat = getDailyEnglishMaterial();
+  const btn = document.getElementById('eng-sent-btn-' + i);
+  if (btn) { btn.classList.add('playing'); btn.textContent = '⏸'; }
+  engSpeak(mat.sentences[i], 0.8, () => {
+    if (btn) { btn.classList.remove('playing'); btn.textContent = '▶'; }
+  });
+}
+
+function engSpeakSentence(i, rate) {
+  const mat = getDailyEnglishMaterial();
+  engSpeak(mat.sentences[i], rate || 0.75);
+}
+
+function engMarkListening() {
+  const rec = getEnglishToday();
+  rec.listeningDone = !rec.listeningDone;
+  saveData(data);
+  updateEnglishStreak();
+  renderEnglish();
+  showToast(rec.listeningDone ? '听力打卡完成 🎧' : '已取消听力打卡');
+}
+
+function engMarkShadowing() {
+  const rec = getEnglishToday();
+  rec.shadowingDone = !rec.shadowingDone;
+  saveData(data);
+  updateEnglishStreak();
+  renderEnglish();
+  showToast(rec.shadowingDone ? '跟读打卡完成 🗣️' : '已取消跟读打卡');
+}
+
+function engToggleRecord(i) {
+  if (engRecordingIdx === i) {
+    engStopRecord();
+  } else {
+    engStartRecord(i);
+  }
+}
+
 // ========== PULL TO REFRESH ==========
 let ptrStartY = 0;
 let ptrCurrentY = 0;
@@ -3005,6 +3659,7 @@ function renderAll() {
   renderNews();
   if (currentTab === 'pomodoro') renderPomodoro();
   if (currentTab === 'datavis') renderDataVis();
+  if (currentTab === 'english') renderEnglish();
 }
 
 async function init() {
