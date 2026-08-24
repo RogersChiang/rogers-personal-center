@@ -1422,6 +1422,7 @@ input[type="date"].input {
         <button class="tag-option" onclick="setNewsFilter('电子制造',this)">电子制造</button>
         <button class="tag-option" onclick="setNewsFilter('电子雾化',this)">电子雾化</button>
         <button class="tag-option" onclick="setNewsFilter('电子烟',this)">电子烟</button>
+        <button class="tag-option" onclick="setNewsFilter('HR人力资源',this)">HR人力资源</button>
       </div>
       <ul class="news-list" id="newsList"></ul>
       <div class="news-empty" id="newsEmpty" style="display:none">
@@ -2662,6 +2663,8 @@ const FALLBACK_NEWS = [
   { title: '苹果供应链最新报告：iPhone 17 Pro将采用2nm工艺芯片', source: '电子工程专辑', category: '电子制造', time: '4小时前', url: '' },
   { title: '大模型推理成本下降90%，AI应用爆发拐点已至', source: '36氪', category: 'AI', time: '5小时前', url: '' },
   { title: '电子烟行业出海加速，东南亚市场年增速超40%', source: '第一财经', category: '电子烟', time: '6小时前', url: '' },
+  { title: '2026年企业招聘趋势：技能优先取代学历优先', source: 'HR研究', category: 'HR人力资源', time: '3小时前', url: '' },
+  { title: 'AI面试官在校园招聘中的大规模应用', source: '人力资源杂志', category: 'HR人力资源', time: '5小时前', url: '' },
 ];
 
 async function refreshNews() {
@@ -2675,6 +2678,7 @@ async function refreshNews() {
     { q: '电子雾化', cat: '电子雾化' },
     { q: '电子烟', cat: '电子烟' },
     { q: '跨境物流+供应链+招聘', cat: '行业' },
+    { q: '人力资源+HR+招聘+薪酬', cat: 'HR人力资源' },
   ];
 
   for (const q of queries) {
